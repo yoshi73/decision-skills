@@ -1,0 +1,11 @@
+{
+  "lang": "ja",
+  "question": "車を買うか、カーシェアを続けるか（5年間）",
+  "horizon_months": 60,
+  "uses_per_month": 6,
+  "options": [
+    {"name": "中古車を購入", "initial": 1300000, "monthly": 25000, "yearly": 80000, "per_use": 1500, "annual_depreciation": 0.15},
+    {"name": "カーシェア", "monthly": 880, "per_use": 5500},
+    {"name": "カーリース", "monthly": 39000, "per_use": 1500}
+  ]
+}

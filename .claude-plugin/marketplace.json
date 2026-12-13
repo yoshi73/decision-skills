@@ -1,0 +1,19 @@
+{
+  "name": "decision-skills",
+  "owner": {
+    "name": "yoshi73"
+  },
+  "metadata": {
+    "description": "Agent skills for everyday decisions, built on decision-engineering methods",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "decision-engineering",
+      "description": "Choose among options (AHP), compare buy vs rent (TCO, break-even), and decide under uncertainty (expected value, minimax regret), with sensitivity analysis and a decision memo.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/decision-engineering"]
+    }
+  ]
+}

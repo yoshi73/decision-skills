@@ -1,0 +1,25 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Unit tests
+        run: python -m unittest discover tests -v
+      - name: Run every example
+        run: |
+          for f in examples/*.json; do
+            cmd=$(basename "$f" | cut -d. -f1 | rev | cut -d- -f1 | rev)
+            python skills/decision-engineering/scripts/decide.py "$cmd" "$f" > /dev/null
+          done

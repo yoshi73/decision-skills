@@ -1,0 +1,15 @@
+{
+  "lang": "en",
+  "question": "Quit to build my startup now, keep my job, or build on the side first? (net worth change in 3 years, $k)",
+  "better": "higher",
+  "scenarios": [
+    {"name": "Product takes off", "p": 0.15},
+    {"name": "Modest traction", "p": 0.35},
+    {"name": "No traction", "p": 0.5}
+  ],
+  "options": [
+    {"name": "Quit now", "payoffs": {"Product takes off": 600, "Modest traction": 60, "No traction": -90}},
+    {"name": "Keep job", "payoffs": {"Product takes off": 120, "Modest traction": 120, "No traction": 120}},
+    {"name": "Side project first", "payoffs": {"Product takes off": 400, "Modest traction": 130, "No traction": 90}}
+  ]
+}
