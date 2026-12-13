@@ -1,6 +1,7 @@
 {
   "lang": "en",
   "title": "Home gym vs membership",
+  "order": 3,
   "question": "Build a home gym, or keep paying for a gym membership? (3 years)",
   "horizon_months": 36,
   "uses_per_month": 12,

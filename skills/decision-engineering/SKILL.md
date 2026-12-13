@@ -1,6 +1,6 @@
 ---
 name: decision-engineering
-description: Structured help for everyday decisions using decision-engineering methods (AHP, weighted scoring, total cost of ownership, break-even, expected value, minimax regret, sensitivity analysis). Use when the user is torn between options or asks which to pick, whether to buy or rent, whether to do something now or later, or whether to take a risky step — e.g. choosing a car, apartment, job offer, school, trip, or gadget; buy vs lease vs subscribe; changing jobs or starting a business. Also triggers on 迷っている, どっちがいい, どれにするか, 買うか借りるか, 決められない, 意思決定.
+description: Structured help for work and life decisions using decision-engineering methods (AHP, weighted scoring, total cost of ownership, break-even, expected value, minimax regret, sensitivity analysis). Use when the user is torn between options or asks which to pick, whether to buy, rent or subscribe, whether to build or outsource, or whether to take a risky step — e.g. choosing a job offer, a software tool or vendor, an apartment, a school or a course; rent vs buy a home; SaaS vs in-house; launch now vs pilot first; changing jobs or starting a business. Also triggers on 迷っている, どっちがいい, どれにするか, 買うか借りるか, 外注か内製か, 決められない, 意思決定.
 license: MIT
 metadata:
   author: yoshi73
@@ -21,8 +21,9 @@ Reply in the user's language. Pass `--lang ja` or `--lang en` to the script.
 Get these in one short exchange (infer what you can from the conversation):
 
 - **What** is being decided, and **by when**.
-- **Options**: at least 2. Suggest adding "wait / do nothing" or "try small first" when it is realistic — it is often the best option and people forget it.
+- **Options**: at least 2. Always keep the **status quo** ("stay", "keep what we have") as the baseline, so a new option has to beat something real rather than nothing. Suggest **"try small first"** when it exists (a trial, a pilot, a single course before a full degree, two weeks before a year): it buys information before committing and often wins.
 - **Reversibility**: can it be undone cheaply? Reversible decisions deserve less analysis; say so.
+- **What the user is really optimizing.** If they have stated goals or priorities before, check the criteria against them. Criteria that quietly contradict the goal, or that every option scores the same on, should be raised before any numbers.
 
 ## Step 2 — Classify the decision type
 
@@ -42,7 +43,8 @@ reference for the type you are running.
 - **Facts** (prices, fees, distances) must come from the user or a source you cite. If you estimate, label it as an estimate in the memo. Never invent a number silently. When the user has real records (last 3 months of bills, listings, quotes), use those over any estimate.
 - **Compare like for like**: rent for a home of the same size, age and location as the one to buy; the same car class for sharing and owning. Point out a mismatched baseline before computing.
 - Keep it small: at most 5 criteria and 5 options for pairwise comparisons. Beyond that, use `ratings` or measured `values` instead of `pairs`.
-- Hard requirements ("must be under ¥2M", "must fit 4 golf bags") go in `must`, not in the weights.
+- Hard requirements ("must be under ¥2M", "must be remote-friendly") go in `must`, not in the weights.
+- **Audit the criteria** before weighting: merge two criteria that measure the same thing (price and monthly payment), and watch for one that is the hidden opposite of another (a fast-growing company and a calm workload). If adding or dropping a criterion would change the winner, say so: the list of criteria is itself a judgment.
 
 ## Step 4 — Compute with the script
 
@@ -66,8 +68,17 @@ If the script reports an input error, fix the JSON rather than computing by hand
 ## Step 6 — Hand back a decision memo
 
 Use [assets/memo-template.md](assets/memo-template.md). Keep it to one screen:
-the recommendation, why, what would change it, open questions, and the next
-action. Put the script's tables in an appendix, not the main text.
+the recommendation with a plain confidence ("about 70% sure"), why, what would
+change it, open questions, and the next action. Put the script's tables in an
+appendix, not the main text.
+
+Turn the sensitivity results into **switch conditions** the user can check
+later: "If the offer turns out to be mostly stock, or the role is really sales,
+stay instead." Add a **review date** when the decision depends on something that
+will become known (an earnings report, three months of usage, a trial).
+
+Write for a busy person who is not a statistician: lead with the answer and the
+reason in everyday words; name a method only in brackets after saying what it does.
 
 ## Boundaries
 

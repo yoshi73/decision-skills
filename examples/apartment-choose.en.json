@@ -1,6 +1,7 @@
 {
   "lang": "en",
-  "title": "Apartment",
+  "title": "Choosing an apartment",
+  "order": 3,
   "question": "Which apartment should I rent?",
   "options": [
     "Downtown studio",

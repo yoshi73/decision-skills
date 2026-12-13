@@ -1,6 +1,7 @@
 {
   "lang": "ja",
-  "title": "車：購入かカーシェアか",
+  "title": "（作者の例）車を買うかカーシェアか",
+  "order": 9,
   "question": "中古車を買うか、カーシェアを続けるか（3年間、数値は架空）",
   "horizon_months": 36,
   "uses_per_month": 4,

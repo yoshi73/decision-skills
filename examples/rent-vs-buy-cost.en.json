@@ -1,6 +1,7 @@
 {
   "lang": "en",
-  "title": "Rent vs buy a home",
+  "title": "Rent or buy a home",
+  "order": 1,
   "question": "Keep renting or buy a comparable home? (same size, age and location; sell after 10 years; fictional numbers)",
   "horizon_months": 120,
   "options": [

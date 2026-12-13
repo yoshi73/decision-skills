@@ -1,6 +1,7 @@
 {
   "lang": "ja",
-  "title": "転職するか残るか",
+  "title": "転職するか、残るか",
+  "order": 2,
   "question": "今の会社に残るか、転職するか（5年後の満足度を0〜100で評価）",
   "better": "higher",
   "scenarios": [

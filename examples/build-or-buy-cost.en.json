@@ -1,0 +1,31 @@
+{
+  "lang": "en",
+  "title": "Build, outsource or subscribe",
+  "order": 2,
+  "question": "Internal approval system: subscribe, outsource, or build it ourselves? (5 years, fictional numbers)",
+  "horizon_months": 60,
+  "options": [
+    {
+      "name": "Subscribe to a SaaS",
+      "initial": 3000.0,
+      "monthly": 1500.0
+    },
+    {
+      "name": "Outsource the build",
+      "initial": 60000.0,
+      "monthly": 1000.0
+    },
+    {
+      "name": "Build in-house",
+      "initial": 30000.0,
+      "monthly": 2500.0
+    }
+  ],
+  "sweep": {
+    "option": "Subscribe to a SaaS",
+    "field": "monthly",
+    "from": 500.0,
+    "to": 3000.0,
+    "steps": 50
+  }
+}

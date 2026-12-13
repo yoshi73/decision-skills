@@ -1,0 +1,47 @@
+{
+  "lang": "en",
+  "title": "New service launch",
+  "order": 1,
+  "question": "Launch a new service nationwide, pilot it in one region, or hold off? (3-year profit, $M, fictional numbers)",
+  "better": "higher",
+  "scenarios": [
+    {
+      "name": "Strong demand",
+      "p": 0.25
+    },
+    {
+      "name": "Moderate demand",
+      "p": 0.45
+    },
+    {
+      "name": "Weak demand",
+      "p": 0.3
+    }
+  ],
+  "options": [
+    {
+      "name": "Launch nationwide now",
+      "payoffs": {
+        "Strong demand": 300,
+        "Moderate demand": 60,
+        "Weak demand": -150
+      }
+    },
+    {
+      "name": "Pilot in one region first",
+      "payoffs": {
+        "Strong demand": 180,
+        "Moderate demand": 50,
+        "Weak demand": -10
+      }
+    },
+    {
+      "name": "Don't launch",
+      "payoffs": {
+        "Strong demand": 0,
+        "Moderate demand": 0,
+        "Weak demand": 0
+      }
+    }
+  ]
+}

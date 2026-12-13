@@ -1,6 +1,7 @@
 {
   "lang": "en",
-  "title": "Start a company?",
+  "title": "Quit to start a company?",
+  "order": 2,
   "question": "Quit to build my startup now, keep my job, or build on the side first? (net worth change in 3 years, $k)",
   "better": "higher",
   "scenarios": [

@@ -1,0 +1,31 @@
+{
+  "lang": "ja",
+  "title": "外注か内製かSaaSか",
+  "order": 2,
+  "question": "社内の申請システムを、SaaSで済ませるか、外注するか、社内で作るか（5年間、数値は架空）",
+  "horizon_months": 60,
+  "options": [
+    {
+      "name": "SaaSを契約",
+      "initial": 300000,
+      "monthly": 150000
+    },
+    {
+      "name": "外注で開発",
+      "initial": 6000000,
+      "monthly": 100000
+    },
+    {
+      "name": "社内で開発",
+      "initial": 3000000,
+      "monthly": 250000
+    }
+  ],
+  "sweep": {
+    "option": "SaaSを契約",
+    "field": "monthly",
+    "from": 50000,
+    "to": 300000,
+    "steps": 50
+  }
+}

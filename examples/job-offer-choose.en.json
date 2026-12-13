@@ -1,0 +1,80 @@
+{
+  "lang": "en",
+  "title": "Job offers",
+  "order": 1,
+  "question": "Three job offers: which one should I take? (fictional numbers)",
+  "options": [
+    "Company A (large manufacturer)",
+    "Company B (growing SaaS)",
+    "Company C (global consultancy)"
+  ],
+  "criteria": [
+    {
+      "name": "Salary",
+      "values": {
+        "Company A (large manufacturer)": 62000,
+        "Company B (growing SaaS)": 68000,
+        "Company C (global consultancy)": 85000
+      },
+      "better": "higher"
+    },
+    {
+      "name": "Room to grow",
+      "ratings": {
+        "Company A (large manufacturer)": 5,
+        "Company B (growing SaaS)": 9,
+        "Company C (global consultancy)": 8
+      }
+    },
+    {
+      "name": "Flexibility",
+      "ratings": {
+        "Company A (large manufacturer)": 6,
+        "Company B (growing SaaS)": 9,
+        "Company C (global consultancy)": 3
+      }
+    },
+    {
+      "name": "Stability",
+      "ratings": {
+        "Company A (large manufacturer)": 9,
+        "Company B (growing SaaS)": 4,
+        "Company C (global consultancy)": 7
+      }
+    }
+  ],
+  "criteria_weights": {
+    "pairs": [
+      [
+        "Room to grow",
+        "Salary",
+        2
+      ],
+      [
+        "Room to grow",
+        "Flexibility",
+        1
+      ],
+      [
+        "Room to grow",
+        "Stability",
+        3
+      ],
+      [
+        "Flexibility",
+        "Salary",
+        2
+      ],
+      [
+        "Flexibility",
+        "Stability",
+        2
+      ],
+      [
+        "Salary",
+        "Stability",
+        1
+      ]
+    ]
+  }
+}

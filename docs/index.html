@@ -54,7 +54,8 @@
   .pair input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--navy); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--navy); }
   .row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) 84px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13.5px; }
   .row .v { text-align: right; font-variant-numeric: tabular-nums; }
-  input[type=number] { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: 13.5px var(--sans); background: #fff; font-variant-numeric: tabular-nums; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: 13.5px var(--sans); background: #fff; font-variant-numeric: tabular-nums; }
   .crit { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
   .crit:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
   .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #efe9dc; color: var(--muted); margin-left: 6px; font-weight: 400; }
@@ -121,17 +122,17 @@
 "use strict";
 const T = {
   ja: {
-    brand: "Decision Engineering", sub: "経営工学の意思決定手法を、AIエージェントのスキルに。そのままブラウザで試せるデモ",
+    brand: "Decision Engineering", sub: "迷ったときの「決め方」を、AIと一緒に。経営工学の手法をブラウザで試せるデモ",
     tabs: ["候補から選ぶ", "買うか借りるか", "やるか、やめるか"],
-    methods: ["AHP（一対比較）・整合度・重みの感度分析", "総保有コスト・損益分岐（利用回数・期間・金利）", "期待値・マクシミン・ミニマックスリグレット・確率の感度分析"],
+    methods: ["2つずつ比べて重みを決める（AHP）・判断のブレを検出・1位が入れ替わる条件", "期間全体の総額で比べる・損益の分かれ目（利用回数・期間・価格・金利）", "3つの決め方で比べる（平均・最悪・後悔）・確率がどこまで変わると答えが変わるか"],
     weights: "評価項目の重み", weightsHint: "スライダーを、重視する側に寄せる",
     direct: "重みを直接決める", inconsistent: "矛盾した入力の例", reset: "すべて同じに戻す",
     scores: "選択肢の評価", values: "実測値", ratings: "10段階評価", pairs: "一対比較",
     lower: "低いほど良い", higher: "高いほど良い",
     ranking: "総合順位", winner: (a) => `いまの重みでは <em>${a}</em> が1位`,
-    consistency: "判断の整合度", crOk: "整合している", crWarn: "少しブレている（見直し推奨）", crBad: "矛盾が大きい。このままでは推奨できない",
+    consistency: "判断のブレ（整合度）", crOk: "整合している", crWarn: "少しブレている（見直し推奨）", crBad: "矛盾が大きい。このままでは推奨できない",
     revisit: (a, b, g, i) => `いちばん矛盾しているのは「${a} と ${b}」。入力は ${g} ですが、他の比較からは約 ${i} になるはずです。`,
-    sens: "感度分析", sensHint: "重みを動かすと1位はどうなるか",
+    sens: "何が変われば1位が入れ替わるか", sensHint: "感度分析",
     sensLine: (c, f, t, o) => `「${c}」の重みが ${f} → ${t} になると、${o} が逆転`,
     robust: (c) => `「${c}」は重みを0〜1のどこに動かしても1位は変わらない`,
     weightOf: "の重み", score: "総合得点",
@@ -149,11 +150,11 @@ const T = {
     breakMonth: (a, m) => `${m} か月目以降は ${a} が安い`,
     loan: (p, b) => `毎月の返済 ${p} ／ 期間終了時の残債 ${b}`,
     scen: "シナリオと確率", scenHint: "1つ動かすと、残りは比率を保って調整",
-    payoffs: "結果の見積もり", payoffHint: "高いほど良い",
-    rules: "判断ルール", ruleEv: "期待値が最大", ruleMax: "最悪ケースが最もまし", ruleReg: "最大の後悔が最小",
-    agree: "3つのルールが一致：結論は頑健", disagree: "ルールが割れている：計算ではなく、リスクの取り方の問題",
+    payoffs: "それぞれの結果の見積もり", payoffHint: "高いほど良い",
+    rules: "3つの決め方で比べる", ruleEv: "平均すると一番得（期待値）", ruleMax: "最悪でも一番まし（マクシミン）", ruleReg: "あとで一番後悔しない（ミニマックス・リグレット）",
+    agree: "3つの決め方が一致：迷う必要はほぼない", disagree: "決め方によって答えが割れる：計算ではなく、リスクをどこまで取るかの問題",
     ev: "期待値", worst: "最悪", best: "最良", regret: "最大の後悔",
-    psens: "確率の感度分析", probOf: "の確率", evAxis: "期待値",
+    psens: "確率がどこまで変わると答えが変わるか", probOf: "の確率", evAxis: "期待値（平均）",
     pLine: (s, f, t, o) => `「${s}」の確率が ${f} → ${t} で、期待値の1位が ${o} に`,
     pRobust: (s) => `「${s}」の確率をどう動かしても期待値の1位は変わらない`,
     json: "この入力をJSONで見る（スキルの入力と同じ形式）",
@@ -161,17 +162,17 @@ const T = {
     foot: "計算は GitHub の decide.py（Python）と同じロジックをJavaScriptに移植したもので、同じ入力で同じ数値になることをテストで確認しています。数値はすべて架空の例です。金融・法律の専門的な助言ではありません。",
   },
   en: {
-    brand: "Decision Engineering", sub: "Decision-engineering methods as an AI agent skill. Try it right here in your browser.",
+    brand: "Decision Engineering", sub: "A better way to decide, with your AI. Try the methods right here in your browser.",
     tabs: ["Choose one", "Buy or rent", "Do it or not"],
-    methods: ["AHP (pairwise comparison), consistency ratio, weight sensitivity", "Total cost of ownership, break-even usage, horizon and loan rate", "Expected value, maximin, minimax regret, probability sensitivity"],
+    methods: ["Compare two at a time to set weights (AHP) · catch contradictions · what would change the winner", "Total cost over the whole period · the tipping point (usage, time, price, rate)", "Three ways to decide (average, worst case, regret) · how far the odds must move"],
     weights: "Criterion weights", weightsHint: "Slide toward the side that matters more",
     direct: "Set weights directly", inconsistent: "Try a contradiction", reset: "Reset to equal",
     scores: "How the options score", values: "Measured", ratings: "1–10 rating", pairs: "Pairwise",
     lower: "lower is better", higher: "higher is better",
     ranking: "Ranking", winner: (a) => `With these weights, <em>${a}</em> comes first`,
-    consistency: "Consistency of your judgments", crOk: "Consistent", crWarn: "Slightly inconsistent — worth a second look", crBad: "Contradictory — don't decide on this yet",
+    consistency: "Are your judgments consistent?", crOk: "Consistent", crWarn: "Slightly inconsistent — worth a second look", crBad: "Contradictory — don't decide on this yet",
     revisit: (a, b, g, i) => `Most inconsistent: "${a} vs ${b}". You entered ${g}; your other answers imply about ${i}.`,
-    sens: "Sensitivity", sensHint: "What it takes to change the winner",
+    sens: "What would change the winner", sensHint: "sensitivity",
     sensLine: (c, f, t, o) => `If the weight of "${c}" moves ${f} → ${t}, ${o} takes the lead`,
     robust: (c) => `No weight for "${c}" between 0 and 1 changes the winner`,
     weightOf: " weight", score: "Score",
@@ -190,10 +191,10 @@ const T = {
     loan: (p, b) => `Monthly payment ${p} · balance owed at the end ${b}`,
     scen: "Scenarios and probabilities", scenHint: "Move one; the others rescale",
     payoffs: "Estimated outcomes", payoffHint: "higher is better",
-    rules: "Decision rules", ruleEv: "Highest expected value", ruleMax: "Best worst case", ruleReg: "Least max regret",
-    agree: "All three rules agree: a robust choice", disagree: "The rules disagree: this is about risk appetite, not arithmetic",
+    rules: "Three ways to decide", ruleEv: "Best on average (expected value)", ruleMax: "Least bad worst case (maximin)", ruleReg: "Least regret later (minimax regret)",
+    agree: "All three agree: little reason to agonize", disagree: "They disagree: it comes down to how much risk you want, not arithmetic",
     ev: "Expected", worst: "Worst", best: "Best", regret: "Max regret",
-    psens: "Probability sensitivity", probOf: " probability", evAxis: "Expected value",
+    psens: "How far the odds must move to change the answer", probOf: " probability", evAxis: "Expected (average)",
     pLine: (s, f, t, o) => `If P("${s}") moves ${f} → ${t}, ${o} leads on expected value`,
     pRobust: (s) => `No probability for "${s}" changes the expected-value leader`,
     json: "Show this input as JSON (the skill's input format)",
@@ -280,8 +281,8 @@ function lineChart({ xs, series, xfmt, yfmt, vline, marks, xlabel, ylabel }) {
     const yy = Y(yv);
     g += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="#e8e2d4"/><text x="${P.l - 6}" y="${yy + 4}" font-size="10.5" text-anchor="end" fill="#6f685c">${esc(compact(yv))}</text>`;
   }
-  for (let k = 0; k <= 4; k++) {
-    const xv = x0 + ((x1 - x0) * k) / 4;
+  const xs_ = niceStep(x1 - x0, 5);
+  for (let xv = Math.ceil(x0 / xs_ - 1e-9) * xs_; xv <= x1 + 1e-9; xv += xs_) {
     g += `<text x="${X(xv)}" y="${H - P.b + 15}" font-size="10.5" text-anchor="middle" fill="#6f685c">${esc(xfmt(xv))}</text>`;
   }
   g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1e1b16">${esc(xlabel)}</text>`;
@@ -337,7 +338,7 @@ function renderChoose() {
   if (err) right = `<div class="card err">${esc(err)}</div>`;
   else {
     const ranks = r.ranking.map((x) => ({ name: x.option, v: x.score }));
-    right += `<div class="card"><h2>${l.ranking}</h2><p class="verdict">${l.winner(esc(r.ranking[0].option))}</p>${bars(ranks, sp.options, (v) => v.toFixed(3))}`;
+    right += `<div class="card"><h2>${l.ranking}</h2><p class="verdict">${l.winner(esc(r.ranking[0].option))}</p>${bars(ranks, sp.options, (v) => v.toFixed(3))}${r.ranking.length > 1 && r.ranking[0].score - r.ranking[1].score < 0.03 ? `<div class="alert">${esc(l.close)}</div>` : ""}`;
     if (Object.keys(r.excluded).length) right += `<p class="muted">${l.excluded}: ${Object.entries(r.excluded).map(([o, w]) => `${esc(o)}（${esc(w)}）`).join("、")}</p>`;
     right += `</div>`;
     if (r.consistency.length) {
@@ -435,7 +436,7 @@ function renderCost() {
     right += `<div class="card"><h2>${l.total}<span class="hint">${l.chartBy}:
       <select data-act="axis">${axes.map((a) => `<option value="${a}" ${a === ax ? "selected" : ""}>${{ rate: l.byRate, uses: l.byUses, horizon: l.byHorizon }[a]}</option>`).join("")}</select></span></h2>
       ${lineChart({ xs, series, xfmt, yfmt: (y) => fmt(y), vline: cur, marks, xlabel: label, ylabel: l.total })}
-      <p class="muted">${s.crossings.length ? s.crossings.map((c) => esc(l.cross(ax === "rate" ? (c.value * 100).toFixed(2) + "%" : ax === "uses" ? (Math.round(c.value * 10) / 10) + (S.lang === "ja" ? "回" : " uses") : Math.round(c.value) + (S.lang === "ja" ? "か月" : " months"), c.from, c.to))).join("<br>") : esc(l.noCross(s.rows[0].cheapest))}</p></div>`;
+      <p class="muted">${s.crossings.length ? s.crossings.map((c) => esc(l.cross(ax === "rate" ? (c.value * 100).toFixed(2) + "%" : ax === "uses" ? (Math.round(c.value * 10) / 10) + (S.lang === "ja" ? "回" : " uses") : Math.ceil(c.value - 1e-9) + (S.lang === "ja" ? "か月" : " months"), c.from, c.to))).join("<br>") : esc(l.noCross(s.rows[0].cheapest))}</p></div>`;
   }
   return [left, right + jsonBlock("cost")];
 }

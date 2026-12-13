@@ -1,0 +1,86 @@
+{
+  "lang": "en",
+  "title": "Choosing a work tool",
+  "order": 2,
+  "question": "Which project-management tool should our team adopt? (fictional numbers)",
+  "options": [
+    "Tool X (the standard)",
+    "Tool Y (budget)",
+    "Tool Z (feature-rich)"
+  ],
+  "criteria": [
+    {
+      "name": "Price per user ($/mo)",
+      "values": {
+        "Tool X (the standard)": 12,
+        "Tool Y (budget)": 7,
+        "Tool Z (feature-rich)": 20
+      },
+      "better": "lower"
+    },
+    {
+      "name": "Ease of use",
+      "ratings": {
+        "Tool X (the standard)": 8,
+        "Tool Y (budget)": 6,
+        "Tool Z (feature-rich)": 7
+      }
+    },
+    {
+      "name": "Integrations",
+      "ratings": {
+        "Tool X (the standard)": 7,
+        "Tool Y (budget)": 4,
+        "Tool Z (feature-rich)": 9
+      }
+    },
+    {
+      "name": "Security & admin",
+      "ratings": {
+        "Tool X (the standard)": 8,
+        "Tool Y (budget)": 5,
+        "Tool Z (feature-rich)": 9
+      }
+    }
+  ],
+  "criteria_weights": {
+    "pairs": [
+      [
+        "Ease of use",
+        "Price per user ($/mo)",
+        2
+      ],
+      [
+        "Ease of use",
+        "Integrations",
+        2
+      ],
+      [
+        "Ease of use",
+        "Security & admin",
+        1
+      ],
+      [
+        "Integrations",
+        "Price per user ($/mo)",
+        1
+      ],
+      [
+        "Security & admin",
+        "Integrations",
+        2
+      ],
+      [
+        "Security & admin",
+        "Price per user ($/mo)",
+        2
+      ]
+    ]
+  },
+  "must": [
+    {
+      "criterion": "Price per user ($/mo)",
+      "max": 25
+    }
+  ]
+}
