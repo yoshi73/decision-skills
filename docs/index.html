@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Engineering — demo</title>
+<meta name="description" content="Try the decision-engineering agent skill in your browser: AHP with consistency check, buy vs rent break-even, and decisions under uncertainty.">
+<style>
+  :root {
+    --paper: #f6f4ef; --card: #fffdf9; --ink: #1e1b16; --muted: #6f685c; --line: #e2dccf;
+    --navy: #16233f; --gold: #c9a24b; --ok: #3e7a57; --warn: #c08a2e; --bad: #b24e3c;
+    --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+    --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--sans); }
+  a { color: var(--navy); }
+  header { background: var(--navy); color: #f3efe6; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0 6px; }
+  .brand { font: 600 21px/1.2 var(--serif); letter-spacing: .02em; }
+  .brand small { display: block; font: 12px/1.4 var(--sans); color: #c9c2b2; letter-spacing: .04em; margin-top: 4px; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .pill { border: 1px solid #4a5675; background: transparent; color: #f3efe6; padding: 6px 12px; border-radius: 999px; font: 13px var(--sans); cursor: pointer; text-decoration: none; }
+  .pill.on { background: var(--gold); border-color: var(--gold); color: var(--navy); font-weight: 600; }
+  nav.tabs { display: flex; gap: 4px; margin-top: 14px; overflow-x: auto; }
+  nav.tabs button { background: transparent; border: 0; color: #c9c2b2; padding: 12px 16px 14px; font: 600 14px var(--sans); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav.tabs button.on { color: #fff; border-bottom-color: var(--gold); }
+  nav.tabs .num { font-family: var(--serif); color: var(--gold); margin-right: 6px; }
+  main { padding: 30px 0 60px; }
+  .lead { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: baseline; margin-bottom: 16px; }
+  .lead h1 { font: 600 22px/1.35 var(--serif); margin: 0; flex: 1 1 420px; }
+  .lead .method { font-size: 12.5px; color: var(--muted); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .presets button { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; font: 13px var(--sans); cursor: pointer; color: var(--ink); }
+  .presets button.on { border-color: var(--navy); background: var(--navy); color: #fff; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font: 600 15px/1.3 var(--serif); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .card h2 .hint { font: 12px var(--sans); color: var(--muted); }
+  .card h3 { font: 600 13px var(--sans); margin: 14px 0 6px; color: var(--navy); }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .pair { padding: 8px 0 10px; border-bottom: 1px dashed var(--line); }
+  .pair:last-child { border-bottom: 0; }
+  .pair-names { display: flex; justify-content: space-between; font-size: 13.5px; }
+  .pair-names span.win { font-weight: 700; color: var(--navy); }
+  .pair-note { font-size: 12px; color: var(--muted); text-align: center; min-height: 18px; }
+  input[type=range] { width: 100%; accent-color: var(--navy); margin: 4px 0 0; }
+  .pair input[type=range] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; }
+  .pair input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #d9d2c3 0 49.6%, #9a9384 49.6% 50.4%, #d9d2c3 50.4% 100%); }
+  .pair input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: #d9d2c3; }
+  .pair input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--navy); margin-top: -7px; cursor: grab; }
+  .pair input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--navy); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--navy); }
+  .row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) 84px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13.5px; }
+  .row .v { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=number] { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: 13.5px var(--sans); background: #fff; font-variant-numeric: tabular-nums; }
+  .crit { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .crit:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #efe9dc; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .gauge { height: 8px; background: #ece6d8; border-radius: 99px; position: relative; overflow: hidden; margin: 6px 0 4px; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .gauge b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); opacity: .35; }
+  .status { font-size: 12.5px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .alert { border-left: 3px solid var(--warn); background: #fbf4e4; padding: 8px 10px; font-size: 13px; border-radius: 0 6px 6px 0; margin: 8px 0 0; }
+  .alert.bad { border-left-color: var(--bad); background: #f9ebe7; }
+  .btn { border: 1px solid var(--line); background: #fff; padding: 5px 10px; border-radius: 6px; font: 12.5px var(--sans); cursor: pointer; color: var(--ink); }
+  .btn:hover { border-color: var(--navy); }
+  .bars .bar { display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13.5px; }
+  .bars .rank { font: 600 16px var(--serif); color: var(--gold); text-align: center; }
+  .bars .track { background: #efe9dc; border-radius: 4px; height: 26px; position: relative; overflow: hidden; }
+  .bars .fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width .25s ease; }
+  .bars .label { position: absolute; left: 10px; top: 3px; font-size: 13px; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .bars .label.dark { color: var(--ink); text-shadow: none; }
+  .bars .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .verdict { font: 600 17px/1.45 var(--serif); margin: 2px 0 8px; }
+  .verdict em { font-style: normal; color: var(--navy); border-bottom: 2px solid var(--gold); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  td.hl { font-weight: 700; color: var(--navy); }
+  select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font: 13px var(--sans); background: #fff; }
+  svg text { font-family: var(--sans); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 4px; }
+  .legend i { display: inline-block; width: 12px; height: 3px; margin-right: 5px; vertical-align: middle; border-radius: 2px; }
+  .cardgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .opt { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .opt h4 { margin: 0 0 6px; font: 600 13.5px var(--sans); display: flex; align-items: center; gap: 6px; }
+  .opt h4 i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .field { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; font-size: 12.5px; margin: 5px 0; }
+  .agree { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .agree.yes { background: #e3efe7; color: var(--ok); } .agree.no { background: #fbf0dc; color: var(--warn); }
+  details { margin-top: 6px; } summary { cursor: pointer; font-size: 13px; color: var(--navy); }
+  pre { background: #1b2334; color: #e8e2d4; padding: 12px; border-radius: 8px; font-size: 12px; overflow: auto; max-height: 320px; }
+  footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--muted); font-size: 12.5px; }
+  .err { color: var(--bad); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand" id="brand"></div>
+      <div class="actions">
+        <button class="pill" data-lang="ja">日本語</button>
+        <button class="pill" data-lang="en">English</button>
+        <a class="pill" href="https://github.com/yoshi73/decision-skills" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<footer class="wrap" id="foot"></footer>
+
+<script src="decide.js"></script>
+<script src="presets.js"></script>
+<script>
+"use strict";
+const T = {
+  ja: {
+    brand: "Decision Engineering", sub: "経営工学の意思決定手法を、AIエージェントのスキルに。そのままブラウザで試せるデモ",
+    tabs: ["候補から選ぶ", "買うか借りるか", "やるか、やめるか"],
+    methods: ["AHP（一対比較）・整合度・重みの感度分析", "総保有コスト・損益分岐（利用回数・期間・金利）", "期待値・マクシミン・ミニマックスリグレット・確率の感度分析"],
+    weights: "評価項目の重み", weightsHint: "スライダーを、重視する側に寄せる",
+    direct: "重みを直接決める", inconsistent: "矛盾した入力の例", reset: "すべて同じに戻す",
+    scores: "選択肢の評価", values: "実測値", ratings: "10段階評価", pairs: "一対比較",
+    lower: "低いほど良い", higher: "高いほど良い",
+    ranking: "総合順位", winner: (a) => `いまの重みでは <em>${a}</em> が1位`,
+    consistency: "判断の整合度", crOk: "整合している", crWarn: "少しブレている（見直し推奨）", crBad: "矛盾が大きい。このままでは推奨できない",
+    revisit: (a, b, g, i) => `いちばん矛盾しているのは「${a} と ${b}」。入力は ${g} ですが、他の比較からは約 ${i} になるはずです。`,
+    sens: "感度分析", sensHint: "重みを動かすと1位はどうなるか",
+    sensLine: (c, f, t, o) => `「${c}」の重みが ${f} → ${t} になると、${o} が逆転`,
+    robust: (c) => `「${c}」は重みを0〜1のどこに動かしても1位は変わらない`,
+    weightOf: "の重み", score: "総合得点",
+    eq: "同じくらい", lvl: { 2: "わずかに", 3: "やや", 4: "やや〜かなり", 5: "かなり", 6: "かなり〜非常に", 7: "非常に", 8: "非常に〜極めて", 9: "極めて" },
+    more: (a, lv, n) => `${a} が${lv}重要（${n}）`, moreOpt: (a, lv, n) => `${a} が${lv}良い（${n}）`,
+    excluded: "必須条件で除外",
+    horizon: "期間", months: "か月", uses: "月の利用回数", times: "回",
+    total: "総コスト", perMonth: "月あたり", moneyOnly: "お金だけ",
+    cheapest: (a) => `この条件では <em>${a}</em> が最安`,
+    valueNote: (a) => `「お金以外の価値」を差し引いた比較です。お金だけなら最安は ${a}。`,
+    fields: { initial: "初期費用", monthly: "毎月の固定費", yearly: "年間の固定費", per_use: "1回あたり", value_per_month: "お金以外の価値（月）", annual_depreciation: "年間の値落ち率", asset_value: "売却時の基準額", sell_cost_rate: "売却コスト率", credits: "補助・控除の合計", "loan.amount": "借入額", "loan.rate": "ローン金利", "loan.years": "返済年数" },
+    chartBy: "横軸", byUses: "月の利用回数", byHorizon: "期間（か月）", byRate: "ローン金利",
+    cross: (x, a, b) => `${x} で最安が ${a} → ${b} に入れ替わる`, noCross: (a) => `範囲内ではずっと ${a} が最安`,
+    breakUses: (a, x) => `月 ${x} 回を超えると ${a} が安い`,
+    breakMonth: (a, m) => `${m} か月目以降は ${a} が安い`,
+    loan: (p, b) => `毎月の返済 ${p} ／ 期間終了時の残債 ${b}`,
+    scen: "シナリオと確率", scenHint: "1つ動かすと、残りは比率を保って調整",
+    payoffs: "結果の見積もり", payoffHint: "高いほど良い",
+    rules: "判断ルール", ruleEv: "期待値が最大", ruleMax: "最悪ケースが最もまし", ruleReg: "最大の後悔が最小",
+    agree: "3つのルールが一致：結論は頑健", disagree: "ルールが割れている：計算ではなく、リスクの取り方の問題",
+    ev: "期待値", worst: "最悪", best: "最良", regret: "最大の後悔",
+    psens: "確率の感度分析", probOf: "の確率", evAxis: "期待値",
+    pLine: (s, f, t, o) => `「${s}」の確率が ${f} → ${t} で、期待値の1位が ${o} に`,
+    pRobust: (s) => `「${s}」の確率をどう動かしても期待値の1位は変わらない`,
+    json: "この入力をJSONで見る（スキルの入力と同じ形式）",
+    cli: "同じ計算をコマンドで：",
+    foot: "計算は GitHub の decide.py（Python）と同じロジックをJavaScriptに移植したもので、同じ入力で同じ数値になることをテストで確認しています。数値はすべて架空の例です。金融・法律の専門的な助言ではありません。",
+  },
+  en: {
+    brand: "Decision Engineering", sub: "Decision-engineering methods as an AI agent skill. Try it right here in your browser.",
+    tabs: ["Choose one", "Buy or rent", "Do it or not"],
+    methods: ["AHP (pairwise comparison), consistency ratio, weight sensitivity", "Total cost of ownership, break-even usage, horizon and loan rate", "Expected value, maximin, minimax regret, probability sensitivity"],
+    weights: "Criterion weights", weightsHint: "Slide toward the side that matters more",
+    direct: "Set weights directly", inconsistent: "Try a contradiction", reset: "Reset to equal",
+    scores: "How the options score", values: "Measured", ratings: "1–10 rating", pairs: "Pairwise",
+    lower: "lower is better", higher: "higher is better",
+    ranking: "Ranking", winner: (a) => `With these weights, <em>${a}</em> comes first`,
+    consistency: "Consistency of your judgments", crOk: "Consistent", crWarn: "Slightly inconsistent — worth a second look", crBad: "Contradictory — don't decide on this yet",
+    revisit: (a, b, g, i) => `Most inconsistent: "${a} vs ${b}". You entered ${g}; your other answers imply about ${i}.`,
+    sens: "Sensitivity", sensHint: "What it takes to change the winner",
+    sensLine: (c, f, t, o) => `If the weight of "${c}" moves ${f} → ${t}, ${o} takes the lead`,
+    robust: (c) => `No weight for "${c}" between 0 and 1 changes the winner`,
+    weightOf: " weight", score: "Score",
+    eq: "equal", lvl: { 2: "slightly", 3: "moderately", 4: "moderately to strongly", 5: "strongly", 6: "strongly to very", 7: "very strongly", 8: "very to extremely", 9: "extremely" },
+    more: (a, lv, n) => `${a} matters ${lv} more (${n})`, moreOpt: (a, lv, n) => `${a} is ${lv} better (${n})`,
+    excluded: "Excluded by must-haves",
+    horizon: "Horizon", months: "months", uses: "Uses per month", times: "",
+    total: "Total cost", perMonth: "Per month", moneyOnly: "Money only",
+    cheapest: (a) => `<em>${a}</em> is cheapest under these assumptions`,
+    valueNote: (a) => `Totals subtract the non-monetary value you set. On money alone, ${a} is cheapest.`,
+    fields: { initial: "Up-front cost", monthly: "Fixed per month", yearly: "Fixed per year", per_use: "Per use", value_per_month: "Non-monetary value / mo", annual_depreciation: "Depreciation per year", asset_value: "Resale basis", sell_cost_rate: "Selling cost rate", credits: "Credits & subsidies", "loan.amount": "Loan amount", "loan.rate": "Loan rate", "loan.years": "Loan years" },
+    chartBy: "X axis", byUses: "Uses per month", byHorizon: "Horizon (months)", byRate: "Loan rate",
+    cross: (x, a, b) => `At ${x}, the cheapest switches from ${a} to ${b}`, noCross: (a) => `${a} stays cheapest across the range`,
+    breakUses: (a, x) => `${a} is cheaper above ${x} uses/month`,
+    breakMonth: (a, m) => `${a} is cheaper after month ${m}`,
+    loan: (p, b) => `Monthly payment ${p} · balance owed at the end ${b}`,
+    scen: "Scenarios and probabilities", scenHint: "Move one; the others rescale",
+    payoffs: "Estimated outcomes", payoffHint: "higher is better",
+    rules: "Decision rules", ruleEv: "Highest expected value", ruleMax: "Best worst case", ruleReg: "Least max regret",
+    agree: "All three rules agree: a robust choice", disagree: "The rules disagree: this is about risk appetite, not arithmetic",
+    ev: "Expected", worst: "Worst", best: "Best", regret: "Max regret",
+    psens: "Probability sensitivity", probOf: " probability", evAxis: "Expected value",
+    pLine: (s, f, t, o) => `If P("${s}") moves ${f} → ${t}, ${o} leads on expected value`,
+    pRobust: (s) => `No probability for "${s}" changes the expected-value leader`,
+    json: "Show this input as JSON (the skill's input format)",
+    cli: "Same calculation from the command line:",
+    foot: "The calculations are a JavaScript port of decide.py on GitHub; tests check that both give the same numbers for the same input. All numbers are fictional examples. Not financial or legal advice.",
+  },
+};
+const COLORS = ["#16233f", "#c9a24b", "#2f7f73", "#b24e3c", "#6b4c8a", "#5c7fa3"];
+const TABS = ["choose", "cost", "risk"];
+const S = { lang: (navigator.language || "ja").startsWith("ja") ? "ja" : "en", tab: "choose", preset: {}, spec: null, ui: {} };
+const qs = new URLSearchParams(location.search);
+if (qs.get("lang") === "en" || qs.get("lang") === "ja") S.lang = qs.get("lang");
+if (TABS.includes(qs.get("tab"))) S.tab = qs.get("tab");
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const L = () => T[S.lang];
+const fmt = (x) => (Math.abs(x) >= 1000 ? Math.round(x).toLocaleString() : (Math.round(x * 1000) / 1000).toString());
+const pct = (x) => (Math.round(x * 1000) / 10).toFixed(1) + "%";
+const colorOf = (names, n) => COLORS[names.indexOf(n) % COLORS.length];
+
+function presetsFor(tab) { return PRESETS.filter((p) => p.command === tab && p.lang === S.lang); }
+function loadPreset(id) {
+  const p = PRESETS.find((x) => x.id === id && x.lang === S.lang) || presetsFor(S.tab)[0];
+  S.preset[S.tab] = p.id; S.spec = JSON.parse(JSON.stringify(p.spec)); S.ui = {};
+}
+
+// ---------- pairwise slider helpers (Saaty 1..9 <-> -8..8) ----------
+const toSlider = (v) => (v >= 1 ? Math.round(v - 1) : -Math.round(1 / v - 1));
+const fromSlider = (s) => (s >= 0 ? s + 1 : 1 / (1 - s));
+function pairValue(pairs, a, b) {
+  for (const p of pairs) { if (p[0] === a && p[1] === b) return Number(p[2]); if (p[0] === b && p[1] === a) return 1 / Number(p[2]); }
+  return 1;
+}
+function setPair(pairs, a, b, v) {
+  const i = pairs.findIndex((p) => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
+  if (i >= 0) pairs.splice(i, 1);
+  pairs.push([a, b, v]);
+}
+function pairNote(a, b, v, opt) {
+  const s = toSlider(v), n = Math.abs(s) + 1;
+  if (s === 0) return L().eq;
+  const f = opt ? L().moreOpt : L().more;
+  return f(s > 0 ? a : b, L().lvl[n], n);
+}
+function pairRows(items, pairs, key, opt) {
+  let h = "";
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    const a = items[i], b = items[j], v = pairValue(pairs, a, b), s = toSlider(v);
+    h += `<div class="pair"><div class="pair-names"><span class="${s > 0 ? "win" : ""}">${esc(a)}</span><span class="${s < 0 ? "win" : ""}">${esc(b)}</span></div>
+      <input type="range" min="-8" max="8" step="1" value="${-s}" data-pair="${esc(key)}" data-a="${esc(a)}" data-b="${esc(b)}" aria-label="${esc(a)} vs ${esc(b)}">
+      <div class="pair-note">${esc(pairNote(a, b, v, opt))}</div></div>`;
+  }
+  return h;
+}
+
+// ---------- SVG line chart ----------
+function niceStep(range, n) {
+  const raw = range / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
+}
+function compact(v) {
+  const a = Math.abs(v);
+  if (S.lang === "ja") {
+    if (a >= 1e8) return +(v / 1e8).toFixed(2) + "億";
+    if (a >= 1e4) return +(v / 1e4).toFixed(1) + "万";
+  } else {
+    if (a >= 1e6) return +(v / 1e6).toFixed(2) + "M";
+    if (a >= 1e3) return +(v / 1e3).toFixed(1) + "k";
+  }
+  return +v.toFixed(2) + "";
+}
+function lineChart({ xs, series, xfmt, yfmt, vline, marks, xlabel, ylabel }) {
+  const W = 560, H = 262, P = { l: 52, r: 14, t: 24, b: 38 };
+  const ys = series.flatMap((s) => s.ys);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const step = niceStep(y1 - y0, 4);
+  y0 = Math.floor(y0 / step) * step; y1 = Math.ceil(y1 / step) * step;
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  const X = (x) => P.l + ((x - x0) / (x1 - x0 || 1)) * (W - P.l - P.r);
+  const Y = (y) => H - P.b - ((y - y0) / (y1 - y0)) * (H - P.t - P.b);
+  let g = "";
+  for (let yv = y0; yv <= y1 + step / 2; yv += step) {
+    const yy = Y(yv);
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="#e8e2d4"/><text x="${P.l - 6}" y="${yy + 4}" font-size="10.5" text-anchor="end" fill="#6f685c">${esc(compact(yv))}</text>`;
+  }
+  for (let k = 0; k <= 4; k++) {
+    const xv = x0 + ((x1 - x0) * k) / 4;
+    g += `<text x="${X(xv)}" y="${H - P.b + 15}" font-size="10.5" text-anchor="middle" fill="#6f685c">${esc(xfmt(xv))}</text>`;
+  }
+  g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1e1b16">${esc(xlabel)}</text>`;
+  g += `<text x="${P.l}" y="${P.t - 2}" font-size="11" text-anchor="start" fill="#1e1b16">${esc(ylabel)}</text>`;
+  if (vline != null) g += `<line x1="${X(vline)}" x2="${X(vline)}" y1="${P.t}" y2="${H - P.b}" stroke="#1e1b16" stroke-dasharray="4 4" opacity=".5"/>`;
+  for (const s of series) {
+    const d = s.ys.map((y, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(y).toFixed(1)}`).join("");
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  }
+  for (const m of marks || []) g += `<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="5.5" fill="#fff" stroke="${m.color || "#b24e3c"}" stroke-width="2.5"/>`;
+  const legend = `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${legend}`;
+}
+
+function bars(items, names, valFmt) {
+  const max = Math.max(...items.map((x) => x.v), 1e-9);
+  return `<div class="bars">${items.map((x, i) => {
+    const w = Math.max(4, (x.v / max) * 100);
+    return `<div class="bar"><div class="rank">${i + 1}</div><div class="track"><div class="fill" style="width:${w}%;background:${colorOf(names, x.name)}"></div>
+      <span class="label ${colorOf(names, x.name) === COLORS[1] ? "dark" : ""}">${esc(x.name)}</span></div><div class="val">${valFmt(x.v)}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function jsonBlock(cmd) {
+  return `<div class="card"><details><summary>${L().json}</summary><pre>${esc(JSON.stringify(S.spec, null, 2))}</pre>
+    <div class="muted">${L().cli}</div><pre>python3 skills/decision-engineering/scripts/decide.py ${cmd} input.json --lang ${S.lang}</pre></details></div>`;
+}
+
+// ---------- choose ----------
+function renderChoose() {
+  const sp = S.spec, l = L();
+  const names = sp.criteria.map((c) => c.name);
+  let r, err = "";
+  try { r = Decide.runChoose(sp); } catch (e) { err = e.message; }
+  const cw = sp.criteria_weights;
+  const isPairs = cw && cw.pairs;
+  let left = `<div class="card"><h2>${l.weights}<span class="hint">${isPairs ? l.weightsHint : ""}</span></h2>`;
+  if (isPairs) left += pairRows(names, cw.pairs, "__weights", false) +
+    `<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" data-act="contradict">${l.inconsistent}</button><button class="btn" data-act="equal">${l.reset}</button></div>`;
+  else left += names.map((n) => `<div class="row"><span>${esc(n)}</span><input type="range" min="0" max="10" step="1" value="${cw[n]}" data-weight="${esc(n)}"><span class="v">${r ? pct(r.raw_weights[n]) : ""}</span></div>`).join("");
+  left += `</div><div class="card"><h2>${l.scores}</h2>`;
+  sp.criteria.forEach((c, ci) => {
+    const mode = c.pairs ? "pairs" : c.ratings ? "ratings" : "values";
+    left += `<div class="crit"><h3>${esc(c.name)}<span class="tag">${l[mode]}${mode === "values" ? " · " + (c.better === "lower" ? l.lower : l.higher) : ""}</span></h3>`;
+    if (mode === "pairs") left += pairRows(sp.options, c.pairs, String(ci), true);
+    else if (mode === "ratings") left += sp.options.map((o) => `<div class="row"><span>${esc(o)}</span><input type="range" min="1" max="10" step="1" value="${c.ratings[o]}" data-rate="${ci}" data-opt="${esc(o)}"><span class="v">${c.ratings[o]}</span></div>`).join("");
+    else left += sp.options.map((o) => `<div class="row"><span>${esc(o)}</span><input type="number" value="${c.values[o]}" data-val="${ci}" data-opt="${esc(o)}"><span></span></div>`).join("");
+    left += `</div>`;
+  });
+  left += `</div>`;
+
+  let right = "";
+  if (err) right = `<div class="card err">${esc(err)}</div>`;
+  else {
+    const ranks = r.ranking.map((x) => ({ name: x.option, v: x.score }));
+    right += `<div class="card"><h2>${l.ranking}</h2><p class="verdict">${l.winner(esc(r.ranking[0].option))}</p>${bars(ranks, sp.options, (v) => v.toFixed(3))}`;
+    if (Object.keys(r.excluded).length) right += `<p class="muted">${l.excluded}: ${Object.entries(r.excluded).map(([o, w]) => `${esc(o)}（${esc(w)}）`).join("、")}</p>`;
+    right += `</div>`;
+    if (r.consistency.length) {
+      right += `<div class="card"><h2>${l.consistency}</h2>`;
+      for (const c of r.consistency) {
+        const cls = c.cr <= 0.1 ? "ok" : c.cr <= 0.15 ? "warn" : "bad";
+        const w = Math.min(100, (c.cr / 0.3) * 100);
+        const col = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)" }[cls];
+        right += `<div class="status"><b>${esc(c.matrix === "criteria_weights" ? l.weights : c.matrix)}</b> — C.R. ${c.cr.toFixed(3)} <span class="${cls}">${{ ok: l.crOk, warn: l.crWarn, bad: l.crBad }[cls]}</span></div>
+          <div class="gauge"><i style="width:${w}%;background:${col}"></i><b style="left:${(0.1 / 0.3) * 100}%"></b><b style="left:${(0.15 / 0.3) * 100}%"></b></div>`;
+        if (c.most_inconsistent) { const m = c.most_inconsistent; right += `<div class="alert ${cls === "bad" ? "bad" : ""}">${esc(l.revisit(m.a, m.b, m.given, m.implied))}</div>`; }
+      }
+      right += `</div>`;
+    }
+    const k = S.ui.sensCrit && names.includes(S.ui.sensCrit) ? S.ui.sensCrit : (r.sensitivity.find((s) => s.to !== null) || r.sensitivity[0] || {}).criterion;
+    if (k) {
+      const W = r.raw_weights, F = r.raw_local, alive = r.ranking.map((x) => x.option);
+      const xs = Array.from({ length: 51 }, (_, i) => i / 50);
+      const rest = (o) => names.filter((c) => c !== k).reduce((s, c) => s + W[c] * F[c][o], 0) / (1 - W[k] || 1);
+      const series = alive.map((o) => ({ name: o, color: colorOf(sp.options, o), ys: xs.map((t) => t * F[k][o] + (1 - t) * rest(o)) }));
+      const it = r.sensitivity.find((s) => s.criterion === k);
+      const marks = it && it.to !== null ? [{ x: it.to, y: it.to * F[k][it.overtaken_by] + (1 - it.to) * rest(it.overtaken_by) }] : [];
+      right += `<div class="card"><h2>${l.sens}<span class="hint">${l.sensHint}</span></h2>
+        <select data-act="sens">${names.map((n) => `<option ${n === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+        ${lineChart({ xs, series, xfmt: (x) => x.toFixed(2), yfmt: (y) => y.toFixed(2), vline: W[k], marks, xlabel: k + l.weightOf, ylabel: l.score })}
+        <ul class="muted" style="margin:8px 0 0;padding-left:18px">${r.sensitivity.map((s) => `<li>${esc(s.to === null ? l.robust(s.criterion) : l.sensLine(s.criterion, s.from.toFixed(2), s.to.toFixed(2), s.overtaken_by))}</li>`).join("")}</ul></div>`;
+    }
+  }
+  return [left, right + jsonBlock("choose")];
+}
+
+// ---------- cost ----------
+const COST_FIELDS = ["initial", "monthly", "yearly", "per_use", "value_per_month", "annual_depreciation", "sell_cost_rate", "credits", "loan.rate"];
+const getF = (o, f) => f.split(".").reduce((n, k) => (n == null ? undefined : n[k]), o);
+function setF(o, f, v) { const ks = f.split("."); let n = o; for (const k of ks.slice(0, -1)) n = n[k]; n[ks[ks.length - 1]] = v; }
+const isRate = (f) => /rate|depreciation/.test(f);
+
+function renderCost() {
+  const sp = S.spec, l = L();
+  const names = sp.options.map((o) => o.name);
+  const hasUse = sp.options.some((o) => "per_use" in o);
+  const hasLoan = sp.options.some((o) => o.loan);
+  let r, err = "";
+  try { r = Decide.runCost(sp); } catch (e) { err = e.message; }
+
+  let left = `<div class="card"><div class="row"><span>${l.horizon}</span><input type="range" min="6" max="240" step="6" value="${sp.horizon_months}" data-top="horizon_months"><span class="v">${sp.horizon_months} ${l.months}</span></div>`;
+  if (hasUse) left += `<div class="row"><span>${l.uses}</span><input type="range" min="0" max="20" step="1" value="${sp.uses_per_month || 0}" data-top="uses_per_month"><span class="v">${sp.uses_per_month || 0}${l.times}</span></div>`;
+  left += `</div><div class="cardgrid">`;
+  sp.options.forEach((o, oi) => {
+    left += `<div class="opt"><h4><i style="background:${colorOf(names, o.name)}"></i>${esc(o.name)}</h4>`;
+    for (const f of COST_FIELDS) {
+      const v = getF(o, f);
+      if (v === undefined) continue;
+      const shown = isRate(f) ? Math.round(v * 10000) / 100 : v;
+      left += `<label class="field"><span>${esc(l.fields[f])}${isRate(f) ? " (%)" : ""}</span><input type="number" step="${isRate(f) ? 0.1 : "any"}" value="${shown}" data-cost="${oi}" data-f="${f}"></label>`;
+    }
+    left += `</div>`;
+  });
+  left += `</div>`;
+
+  let right = "";
+  if (err) right = `<div class="card err">${esc(err)}</div>`;
+  else {
+    const items = r.totals.map((x) => ({ name: x.option, v: x.total }));
+    right += `<div class="card"><h2>${l.total}<span class="hint">${sp.horizon_months} ${l.months}</span></h2><p class="verdict">${l.cheapest(esc(r.cheapest))}</p>${bars(items, names, fmt)}
+      <table><tr><th></th><th>${l.total}</th><th>${l.perMonth}</th>${r.has_value ? `<th>${l.moneyOnly}</th>` : ""}</tr>
+      ${r.totals.map((x) => `<tr><td>${esc(x.option)}</td><td class="${x.option === r.cheapest ? "hl" : ""}">${fmt(x.total)}</td><td>${fmt(x.per_month)}</td>${r.has_value ? `<td>${fmt(x.money_only)}</td>` : ""}</tr>`).join("")}</table>`;
+    if (r.has_value) right += `<p class="muted">${esc(l.valueNote(r.cheapest_money_only))}</p>`;
+    for (const [k, v] of Object.entries(r.loans)) right += `<p class="muted">${esc(k)}: ${esc(l.loan(fmt(v.monthly_payment), fmt(v.balance_at_end)))}</p>`;
+    right += `<ul class="muted" style="padding-left:18px;margin:6px 0 0">`;
+    for (const b of r.breakeven_usage) right += `<li>${esc(l.breakUses(b.cheaper_above, b.uses_per_month))}</li>`;
+    for (const b of r.breakeven_horizon) if (b.month) right += `<li>${esc(l.breakMonth(b.cheaper_after, b.month))}</li>`;
+    right += `</ul></div>`;
+
+    const axes = [];
+    if (hasLoan) axes.push("rate");
+    if (hasUse) axes.push("uses");
+    axes.push("horizon");
+    const ax = axes.includes(S.ui.axis) ? S.ui.axis : axes[0];
+    const loanOpt = hasLoan ? sp.options.find((o) => o.loan).name : null;
+    const sw = ax === "rate" ? { option: loanOpt, field: "loan.rate", from: 0, to: 0.05, steps: 50 }
+      : ax === "uses" ? { field: "uses_per_month", from: 0, to: Math.max(12, (sp.uses_per_month || 0) * 2), steps: 48 }
+      : { field: "horizon_months", from: 6, to: Math.max(120, sp.horizon_months), steps: 57 };
+    const spec2 = JSON.parse(JSON.stringify(sp)); spec2.sweep = sw;
+    const s = Decide.runCost(spec2).sweep;
+    const xs = s.rows.map((x) => x.value);
+    const series = names.map((n) => ({ name: n, color: colorOf(names, n), ys: s.rows.map((x) => x.totals[n]) }));
+    const xfmt = ax === "rate" ? (x) => (x * 100).toFixed(1) + "%" : (x) => Math.round(x).toString();
+    const cur = ax === "rate" ? sp.options.find((o) => o.loan).loan.rate : ax === "uses" ? sp.uses_per_month || 0 : sp.horizon_months;
+    const marks = s.crossings.map((c) => {
+      const t = Decide.runCost(Object.assign(JSON.parse(JSON.stringify(spec2)), { sweep: { ...sw, from: c.value, to: c.value, steps: 1 } })).sweep.rows[0].totals;
+      return { x: c.value, y: t[c.to] };
+    });
+    const label = { rate: l.byRate, uses: l.byUses, horizon: l.byHorizon }[ax];
+    right += `<div class="card"><h2>${l.total}<span class="hint">${l.chartBy}:
+      <select data-act="axis">${axes.map((a) => `<option value="${a}" ${a === ax ? "selected" : ""}>${{ rate: l.byRate, uses: l.byUses, horizon: l.byHorizon }[a]}</option>`).join("")}</select></span></h2>
+      ${lineChart({ xs, series, xfmt, yfmt: (y) => fmt(y), vline: cur, marks, xlabel: label, ylabel: l.total })}
+      <p class="muted">${s.crossings.length ? s.crossings.map((c) => esc(l.cross(ax === "rate" ? (c.value * 100).toFixed(2) + "%" : ax === "uses" ? (Math.round(c.value * 10) / 10) + (S.lang === "ja" ? "回" : " uses") : Math.round(c.value) + (S.lang === "ja" ? "か月" : " months"), c.from, c.to))).join("<br>") : esc(l.noCross(s.rows[0].cheapest))}</p></div>`;
+  }
+  return [left, right + jsonBlock("cost")];
+}
+
+// ---------- risk ----------
+function renderRisk() {
+  const sp = S.spec, l = L();
+  const names = sp.options.map((o) => o.name), sn = sp.scenarios.map((s) => s.name);
+  let r, err = "";
+  try { r = Decide.runRisk(sp); } catch (e) { err = e.message; }
+  let left = `<div class="card"><h2>${l.scen}<span class="hint">${l.scenHint}</span></h2>` +
+    sp.scenarios.map((s, i) => `<div class="row"><span>${esc(s.name)}</span><input type="range" min="0" max="100" step="1" value="${Math.round(s.p * 100)}" data-prob="${i}"><span class="v">${Math.round(s.p * 100)}%</span></div>`).join("") + `</div>`;
+  left += `<div class="card"><h2>${l.payoffs}<span class="hint">${sp.better === "lower" ? l.lower : l.payoffHint}</span></h2><table><tr><th></th>${sn.map((s) => `<th>${esc(s)}</th>`).join("")}</tr>` +
+    sp.options.map((o, oi) => `<tr><td><span style="color:${colorOf(names, o.name)}">●</span> ${esc(o.name)}</td>${sn.map((s) => `<td><input type="number" value="${o.payoffs[s]}" data-pay="${oi}" data-s="${esc(s)}"></td>`).join("")}</tr>`).join("") + `</table></div>`;
+  let right = "";
+  if (err) right = `<div class="card err">${esc(err)}</div>`;
+  else {
+    const picks = r.picks, same = new Set(Object.values(picks)).size === 1;
+    right += `<div class="card"><h2>${l.rules}</h2><span class="agree ${same ? "yes" : "no"}">${same ? l.agree : l.disagree}</span>
+      <table style="margin-top:10px"><tr><td>${l.ruleEv}</td><td class="hl">${esc(picks.expected_value || "-")}</td></tr><tr><td>${l.ruleMax}</td><td class="hl">${esc(picks.maximin)}</td></tr><tr><td>${l.ruleReg}</td><td class="hl">${esc(picks.minimax_regret)}</td></tr></table>
+      <h3>${l.ev} / ${l.worst} / ${l.best} / ${l.regret}</h3>
+      <table><tr><th></th><th>${l.ev}</th><th>${l.worst}</th><th>${l.best}</th><th>${l.regret}</th></tr>
+      ${r.table.map((x) => `<tr><td>${esc(x.option)}</td><td class="${x.option === picks.expected_value ? "hl" : ""}">${fmt(x.ev)}</td><td class="${x.option === picks.maximin ? "hl" : ""}">${fmt(x.worst)}</td><td>${fmt(x.best)}</td><td class="${x.option === picks.minimax_regret ? "hl" : ""}">${fmt(x.max_regret)}</td></tr>`).join("")}</table></div>`;
+    const k = sn.includes(S.ui.pScen) ? S.ui.pScen : (r.sensitivity.find((s) => s.to !== null) || r.sensitivity[0]).scenario;
+    const P = r.probabilities, sign = sp.better === "lower" ? -1 : 1;
+    const xs = Array.from({ length: 51 }, (_, i) => i / 50);
+    const evAt = (o, t) => { const pk = P[k]; return sn.reduce((a, s) => a + (s === k ? t : pk >= 1 ? 0 : (P[s] * (1 - t)) / (1 - pk)) * sp.options[names.indexOf(o)].payoffs[s], 0); };
+    const series = names.map((o) => ({ name: o, color: colorOf(names, o), ys: xs.map((t) => evAt(o, t)) }));
+    const it = r.sensitivity.find((s) => s.scenario === k);
+    const marks = it && it.to !== null ? [{ x: it.to, y: evAt(it.overtaken_by, it.to) }] : [];
+    right += `<div class="card"><h2>${l.psens}</h2><select data-act="pscen">${sn.map((s) => `<option ${s === k ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+      ${lineChart({ xs, series, xfmt: (x) => Math.round(x * 100) + "%", yfmt: (y) => fmt(y), vline: P[k], marks, xlabel: k + l.probOf, ylabel: l.evAxis })}
+      <ul class="muted" style="margin:8px 0 0;padding-left:18px">${r.sensitivity.map((s) => `<li>${esc(s.to === null ? l.pRobust(s.scenario) : l.pLine(s.scenario, Math.round(s.from * 100) + "%", Math.round(s.to * 100) + "%", s.overtaken_by))}</li>`).join("")}</ul></div>`;
+  }
+  return [left, right + jsonBlock("risk")];
+}
+
+// ---------- shell ----------
+function render() {
+  const l = L();
+  document.documentElement.lang = S.lang;
+  document.getElementById("brand").innerHTML = `${l.brand}<small>${esc(l.sub)}</small>`;
+  document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === S.lang));
+  document.getElementById("tabs").innerHTML = TABS.map((t, i) => `<button data-tab="${t}" class="${t === S.tab ? "on" : ""}"><span class="num">${i + 1}</span>${l.tabs[i]}</button>`).join("");
+  const ps = presetsFor(S.tab), i = TABS.indexOf(S.tab);
+  const head = `<div class="lead"><h1>${esc(S.spec.question || "")}</h1><span class="method">${l.methods[i]}</span></div>
+    <div class="presets" ${ps.length < 2 ? 'style="display:none"' : ""}>${ps.map((p) => `<button data-preset="${p.id}" class="${p.id === S.preset[S.tab] ? "on" : ""}">${esc(shortTitle(p))}</button>`).join("")}</div>`;
+  const [left, right] = panels();
+  document.getElementById("app").innerHTML = head + `<div class="grid"><div id="L">${left}</div><div id="R">${right}</div></div>`;
+  document.getElementById("foot").textContent = l.foot;
+}
+function panels() { return S.tab === "choose" ? renderChoose() : S.tab === "cost" ? renderCost() : renderRisk(); }
+// Re-render only the results so a slider or input being used keeps working.
+function update() {
+  const [, right] = panels();
+  const R = document.getElementById("R"), open = R.querySelector("details")?.open;
+  R.innerHTML = right;
+  if (open) R.querySelector("details").open = true;
+}
+function shortTitle(p) {
+  if (p.spec.title) return p.spec.title;
+  const q = p.spec.question || p.id;
+  return q.replace(/[（(].*$/, "").replace(/\?$/, "").slice(0, 34);
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.lang) { S.lang = t.dataset.lang; loadPreset(); render(); }
+  else if (t.dataset.tab) { S.tab = t.dataset.tab; loadPreset(S.preset[S.tab]); render(); }
+  else if (t.dataset.preset) { loadPreset(t.dataset.preset); render(); }
+  else if (t.dataset.act === "contradict") {
+    const n = S.spec.criteria.map((c) => c.name), p = [];
+    for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) p.push([n[i], n[j], 1]);
+    if (n.length >= 3) { setPair(p, n[0], n[1], 5); setPair(p, n[1], n[2], 5); setPair(p, n[2], n[0], 5); }
+    S.spec.criteria_weights.pairs = p; render();
+  } else if (t.dataset.act === "equal") {
+    const n = S.spec.criteria.map((c) => c.name), p = [];
+    for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) p.push([n[i], n[j], 1]);
+    S.spec.criteria_weights.pairs = p; render();
+  }
+});
+document.addEventListener("input", (e) => {
+  const el = e.target, d = el.dataset, sp = S.spec;
+  if (d.pair !== undefined) {
+    const pairs = d.pair === "__weights" ? sp.criteria_weights.pairs : sp.criteria[+d.pair].pairs;
+    setPair(pairs, d.a, d.b, fromSlider(-Number(el.value)));
+  } else if (d.weight) sp.criteria_weights[d.weight] = Number(el.value);
+  else if (d.rate !== undefined) sp.criteria[+d.rate].ratings[d.opt] = Number(el.value);
+  else if (d.val !== undefined) { if (!(Number(el.value) > 0)) return; sp.criteria[+d.val].values[d.opt] = Number(el.value); }
+  else if (d.top) sp[d.top] = Number(el.value);
+  else if (d.cost !== undefined) { const v = Number(el.value); if (el.value === "" || isNaN(v)) return; setF(sp.options[+d.cost], d.f, isRate(d.f) ? v / 100 : v); }
+  else if (d.prob !== undefined) {
+    const i = +d.prob, v = Number(el.value) / 100, others = sp.scenarios.filter((_, j) => j !== i);
+    const rest = others.reduce((a, s) => a + s.p, 0);
+    sp.scenarios[i].p = v;
+    others.forEach((s) => (s.p = rest > 0 ? (s.p / rest) * (1 - v) : (1 - v) / others.length));
+  } else if (d.pay !== undefined) { const v = Number(el.value); if (el.value === "" || isNaN(v)) return; sp.options[+d.pay].payoffs[d.s] = v; }
+  else if (d.act === "sens") S.ui.sensCrit = el.value;
+  else if (d.act === "axis") S.ui.axis = el.value;
+  else if (d.act === "pscen") S.ui.pScen = el.value;
+  else return;
+  patchLeft(el);
+  update();
+});
+function patchLeft(el) {
+  const d = el.dataset, sp = S.spec;
+  if (d.pair !== undefined) {
+    const v = fromSlider(-Number(el.value)), s = toSlider(v), box = el.closest(".pair"), sp2 = box.querySelectorAll(".pair-names span");
+    sp2[0].classList.toggle("win", s > 0); sp2[1].classList.toggle("win", s < 0);
+    box.querySelector(".pair-note").textContent = pairNote(d.a, d.b, v, d.pair !== "__weights");
+  } else if (d.rate !== undefined) el.nextElementSibling.textContent = el.value;
+  else if (d.top) el.nextElementSibling.textContent = d.top === "horizon_months" ? `${el.value} ${L().months}` : `${el.value}${L().times}`;
+  else if (d.weight) {
+    try { const r = Decide.runChoose(sp); document.querySelectorAll("[data-weight]").forEach((w) => (w.nextElementSibling.textContent = pct(r.raw_weights[w.dataset.weight]))); } catch (_) {}
+  } else if (d.prob !== undefined) {
+    document.querySelectorAll("[data-prob]").forEach((w) => { const p = sp.scenarios[+w.dataset.prob].p; w.value = Math.round(p * 100); w.nextElementSibling.textContent = Math.round(p * 100) + "%"; });
+  }
+}
+
+loadPreset();
+render();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ description: Structured help for everyday decisions using decision-engineering m
 license: MIT
 metadata:
   author: yoshi73
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Decision Engineering
@@ -38,8 +38,9 @@ reference for the type you are running.
 
 ## Step 3 — Collect inputs (draft first, then ask)
 
-- Propose a **draft** for judgments — criterion weights, pairwise comparisons, ratings, probabilities — based on what the user said, label it as a draft, and ask them to correct only what feels wrong. This keeps a 5×5 AHP from turning into 40 questions.
-- **Facts** (prices, fees, distances) must come from the user or a source you cite. If you estimate, label it as an estimate in the memo. Never invent a number silently.
+- Propose a **draft** for judgments — criterion weights, pairwise comparisons, ratings, probabilities — based on what the user said, label it as a draft, and ask them to correct only what feels wrong. Asked one by one, 8 options × 5 criteria is 150 pairwise questions; nobody finishes that.
+- **Facts** (prices, fees, distances) must come from the user or a source you cite. If you estimate, label it as an estimate in the memo. Never invent a number silently. When the user has real records (last 3 months of bills, listings, quotes), use those over any estimate.
+- **Compare like for like**: rent for a home of the same size, age and location as the one to buy; the same car class for sharing and owning. Point out a mismatched baseline before computing.
 - Keep it small: at most 5 criteria and 5 options for pairwise comparisons. Beyond that, use `ratings` or measured `values` instead of `pairs`.
 - Hard requirements ("must be under ¥2M", "must fit 4 golf bags") go in `must`, not in the weights.
 
@@ -57,10 +58,10 @@ If the script reports an input error, fix the JSON rather than computing by hand
 
 ## Step 5 — Check robustness before recommending
 
-- **Consistency** (choose): if C.R. > 0.10, show the most inconsistent comparison the script names and ask the user to revisit it. Do not recommend from an inconsistent matrix.
+- **Consistency** (choose): if C.R. > 0.10, show the most inconsistent comparison the script names and ask the user to revisit it. Above 0.15, do not recommend from that matrix.
 - **Sensitivity** (choose, risk): report the smallest weight or probability change that flips the winner. A flip within ±0.05 means "too close to call on these numbers" — say so and name what would settle it.
 - **Rules disagree** (risk): when expected value, maximin and minimax regret pick different options, explain that this is a question of risk appetite, not arithmetic, and tie it to reversibility and the user's stated situation.
-- **Break-even** (cost): translate the break-even usage or month into the user's life ("cheaper only if you drive more than 11 times a month").
+- **Break-even** (cost): translate the break-even usage, month or sweep value into the user's life ("cheaper only if you drive more than 7 times a month", "renting wins above a 2.4% loan rate"). If the user's usage is close to the break-even, say the money is a wash and the decision rests on non-monetary value.
 
 ## Step 6 — Hand back a decision memo
 

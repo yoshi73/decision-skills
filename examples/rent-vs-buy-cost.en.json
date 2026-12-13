@@ -1,0 +1,33 @@
+{
+  "lang": "en",
+  "title": "Rent vs buy a home",
+  "question": "Keep renting or buy a comparable home? (same size, age and location; sell after 10 years; fictional numbers)",
+  "horizon_months": 120,
+  "options": [
+    {
+      "name": "Buy ($600k)",
+      "initial": 102000,
+      "monthly": 540,
+      "loan": {
+        "amount": 540000,
+        "rate": 0.015,
+        "years": 35
+      },
+      "asset_value": 600000,
+      "annual_depreciation": 0.0,
+      "sell_cost_rate": 0.04,
+      "credits": 20000
+    },
+    {
+      "name": "Rent ($1,900/mo)",
+      "monthly": 1900
+    }
+  ],
+  "sweep": {
+    "option": "Buy ($600k)",
+    "field": "loan.rate",
+    "from": 0.005,
+    "to": 0.035,
+    "steps": 30
+  }
+}

@@ -52,6 +52,14 @@ LABELS = {
         "robust": "No change of winner for any weight between 0 and 1",
         "robust_p": "No change of leader for any probability between 0 and 1",
         "cost_title": "Total cost comparison",
+        "money_only": "Money only",
+        "value_note": "Totals subtract the non-monetary value you stated (value_per_month). On money alone, the cheapest is {a}.",
+        "loan": "Loan",
+        "loan_payment": "Monthly payment",
+        "loan_balance": "Balance owed at the end",
+        "sweep": "Break-even search",
+        "switch": "Cheapest option switches",
+        "no_switch": "{a} stays cheapest across the whole range",
         "horizon": "Horizon",
         "months": "months",
         "total": "Total cost",
@@ -106,6 +114,14 @@ LABELS = {
         "robust": "重みを0〜1のどこに動かしても1位は変わらない",
         "robust_p": "確率を0〜1のどこに動かしても1位は変わらない",
         "cost_title": "総コストの比較",
+        "money_only": "お金だけ",
+        "value_note": "総コストからは、あなたが申告したお金以外の価値（value_per_month）を差し引いています。お金だけで比べると最安は{a}です。",
+        "loan": "ローン",
+        "loan_payment": "毎月の返済額",
+        "loan_balance": "期間終了時の残債",
+        "sweep": "損益分岐点の探索",
+        "switch": "最安の入れ替わり",
+        "no_switch": "範囲全体で{a}が最安のまま",
         "horizon": "期間",
         "months": "か月",
         "total": "総コスト",
@@ -393,8 +409,35 @@ def _annuity(r: float, n: int) -> float:
     return float(n) if abs(r) < 1e-15 else (1 - (1 + r) ** (-n)) / r
 
 
-def option_cost(opt: dict, months: int, uses: float, annual_rate: float) -> float:
+def _loan(opt: dict, months: int) -> tuple[float, float, int]:
+    """Return (monthly payment, outstanding balance after `months`, payment count)."""
+    loan = opt.get("loan")
+    if not loan:
+        return 0.0, 0.0, 0
+    amount = float(loan["amount"])
+    i = float(loan.get("rate", 0)) / 12
+    n = int(round(float(loan.get("years", 35)) * 12))
+    pay = amount / n if abs(i) < 1e-15 else amount * i / (1 - (1 + i) ** (-n))
+    k = min(months, n)
+    if k >= n:
+        bal = 0.0
+    elif abs(i) < 1e-15:
+        bal = amount - pay * k
+    else:
+        bal = amount * (1 + i) ** k - pay * ((1 + i) ** k - 1) / i
+    return pay, bal, k
+
+
+def option_cost(opt: dict, months: int, uses: float, annual_rate: float,
+                with_value: bool = True) -> float:
+    """Present cost of one option over `months`. Lower is better.
+
+    initial + recurring + per-use + loan payments
+    - resale after selling costs, net of the loan balance still owed
+    - credits (subsidies, tax credits) - stated non-monetary value (if with_value)
+    """
     r = _monthly_rate(annual_rate)
+    disc = 1 / (1 + r) ** months
     initial = float(opt.get("initial", 0))
     monthly = float(opt.get("monthly", 0)) + float(opt.get("yearly", 0)) / 12
     per_use = float(opt.get("per_use", 0))
@@ -406,8 +449,73 @@ def option_cost(opt: dict, months: int, uses: float, annual_rate: float) -> floa
         residual = base * (1 - float(opt["annual_depreciation"])) ** (months / 12)
     else:
         residual = 0.0
+    residual *= 1 - float(opt.get("sell_cost_rate", 0))
+    pay, balance, k = _loan(opt, months)
     stream = monthly + per_use * u
-    return initial + stream * _annuity(r, months) - residual / (1 + r) ** months
+    if with_value:
+        stream -= float(opt.get("value_per_month", 0))
+    return (initial + stream * _annuity(r, months) + pay * _annuity(r, k)
+            - (residual - balance) * disc - float(opt.get("credits", 0)))
+
+
+def _set_field(opt: dict, field: str, value: float) -> dict:
+    """Copy of opt with a (possibly dotted, e.g. 'loan.rate') field set."""
+    out = json.loads(json.dumps(opt))
+    keys = field.split(".")
+    node = out
+    for k in keys[:-1]:
+        node = node.setdefault(k, {})
+    node[keys[-1]] = value
+    return out
+
+
+def _cost_table(opts: list[dict], months: int, uses: float, rate: float, with_value: bool) -> dict[str, float]:
+    return {o["name"]: option_cost(o, months, uses, rate, with_value) for o in opts}
+
+
+def run_sweep(spec: dict, opts: list[dict], months: int, uses: float, rate: float, with_value: bool) -> dict:
+    """Vary one input and report where the cheapest option changes."""
+    sw = spec["sweep"]
+    field = sw.get("field")
+    target = sw.get("option")  # None -> top-level field: uses_per_month / horizon_months / discount_rate
+    lo, hi = float(sw["from"]), float(sw["to"])
+    steps = int(sw.get("steps", 30))
+    if target is not None and target not in [o["name"] for o in opts]:
+        raise InputError(f"sweep: unknown option '{target}'")
+
+    def at(x: float) -> dict[str, float]:
+        o2 = [(_set_field(o, field, x) if o["name"] == target else o) for o in opts]
+        m, u, d = months, uses, rate
+        if target is None:
+            if field == "uses_per_month":
+                u = x
+            elif field == "horizon_months":
+                m = max(1, int(round(x)))
+            elif field == "discount_rate":
+                d = x
+            else:
+                raise InputError("sweep: without 'option', field must be uses_per_month, horizon_months or discount_rate")
+        return _cost_table(o2, m, u, d, with_value)
+
+    grid = [lo + (hi - lo) * k / steps for k in range(steps + 1)]
+    rows, crossings = [], []
+    prev_x, prev_best = None, None
+    for x in grid:
+        t = at(x)
+        best = min(t, key=t.get)
+        rows.append({"value": round(x, 6), "cheapest": best, "totals": {k: round(v) for k, v in t.items()}})
+        if prev_best is not None and best != prev_best:
+            a, b = prev_x, x
+            for _ in range(60):  # bisection for the switch point
+                mid = (a + b) / 2
+                tm = at(mid)
+                if min(tm, key=tm.get) == prev_best:
+                    a = mid
+                else:
+                    b = mid
+            crossings.append({"value": round((a + b) / 2, 6), "from": prev_best, "to": best})
+        prev_x, prev_best = x, best
+    return {"option": target, "field": field, "rows": rows, "crossings": crossings}
 
 
 def run_cost(spec: dict) -> dict:
@@ -420,9 +528,15 @@ def run_cost(spec: dict) -> dict:
     uses = float(spec.get("uses_per_month", 0))
     rate = float(spec.get("discount_rate", 0))
     names = [o["name"] for o in opts]
+    has_value = any("value_per_month" in o for o in opts)
 
-    totals = {o["name"]: option_cost(o, months, uses, rate) for o in opts}
-    order = sorted(names, key=lambda n: totals[n])
+    money = _cost_table(opts, months, uses, rate, with_value=False)
+    adjusted = _cost_table(opts, months, uses, rate, with_value=True)
+    basis = adjusted  # decisions use the stated value when there is one
+    order = sorted(names, key=lambda n: basis[n])
+
+    def cost(o, m, u):
+        return option_cost(o, m, u, rate, with_value=True)
 
     # Break-even usage: cost is linear in uses when every option uses the shared usage.
     be_usage = []
@@ -431,8 +545,8 @@ def run_cost(spec: dict) -> dict:
             a, b = opts[i], opts[j]
             if "uses_per_month" in a or "uses_per_month" in b:
                 continue
-            ca0, ca1 = option_cost(a, months, 0, rate), option_cost(a, months, 1, rate) - option_cost(a, months, 0, rate)
-            cb0, cb1 = option_cost(b, months, 0, rate), option_cost(b, months, 1, rate) - option_cost(b, months, 0, rate)
+            ca0, ca1 = cost(a, months, 0), cost(a, months, 1) - cost(a, months, 0)
+            cb0, cb1 = cost(b, months, 0), cost(b, months, 1) - cost(b, months, 0)
             if abs(ca1 - cb1) < 1e-12:
                 continue
             x = (cb0 - ca0) / (ca1 - cb1)
@@ -457,7 +571,7 @@ def run_cost(spec: dict) -> dict:
             prev = None
             found = None
             for m in range(1, max_m + 1):
-                d = option_cost(a, m, uses, rate) - option_cost(b, m, uses, rate)
+                d = cost(a, m, uses) - cost(b, m, uses)
                 sign = d < 0
                 if prev is not None and sign != prev:
                     found = {"a": a["name"], "b": b["name"], "month": m,
@@ -466,16 +580,29 @@ def run_cost(spec: dict) -> dict:
                 prev = sign
             be_horizon.append(found or {"a": a["name"], "b": b["name"], "month": None, "cheaper_after": None})
 
-    return {
+    loans = {}
+    for o in opts:
+        if o.get("loan"):
+            pay, bal, _ = _loan(o, months)
+            loans[o["name"]] = {"monthly_payment": round(pay), "balance_at_end": round(bal)}
+
+    result = {
         "type": "cost",
         "horizon_months": months,
         "uses_per_month": uses,
         "discount_rate": rate,
-        "totals": [{"option": n, "total": round(totals[n]), "per_month": round(totals[n] / months)} for n in order],
+        "totals": [{"option": n, "total": round(basis[n]), "per_month": round(basis[n] / months),
+                    "money_only": round(money[n])} for n in order],
+        "has_value": has_value,
         "cheapest": order[0],
+        "cheapest_money_only": min(names, key=lambda n: money[n]),
+        "loans": loans,
         "breakeven_usage": be_usage,
         "breakeven_horizon": be_horizon,
     }
+    if spec.get("sweep"):
+        result["sweep"] = run_sweep(spec, opts, months, uses, rate, with_value=True)
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -582,11 +709,18 @@ def md_choose(r: dict, L: dict) -> str:
 
 
 def md_cost(r: dict, L: dict) -> str:
+    head = [L["option"], L["total"], L["per_month"]] + ([L["money_only"]] if r["has_value"] else [])
+    rows = [[x["option"], f"{x['total']:,}", f"{x['per_month']:,}"] + ([f"{x['money_only']:,}"] if r["has_value"] else [])
+            for x in r["totals"]]
     parts = [f"## {L['cost_title']}", "",
-             f"{L['horizon']}: {r['horizon_months']} {L['months']}", "",
-             _table([L["option"], L["total"], L["per_month"]],
-                    [[x["option"], f"{x['total']:,}", f"{x['per_month']:,}"] for x in r["totals"]]),
+             f"{L['horizon']}: {r['horizon_months']} {L['months']}", "", _table(head, rows),
              "", f"**{L['cheapest']}**: {r['cheapest']}"]
+    if r["has_value"]:
+        parts += ["", L["value_note"].format(a=r["cheapest_money_only"])]
+    if r["loans"]:
+        parts += ["", f"### {L['loan']}",
+                  _table([L["option"], L["loan_payment"], L["loan_balance"]],
+                         [[k, f"{v['monthly_payment']:,}", f"{v['balance_at_end']:,}"] for k, v in r["loans"].items()])]
     if r["breakeven_usage"]:
         rows = []
         for b in r["breakeven_usage"]:
@@ -600,6 +734,15 @@ def md_cost(r: dict, L: dict) -> str:
              else L["after"].format(a=b["cheaper_after"], m=b["month"]) if b["month"] else L["never"]]
             for b in r["breakeven_horizon"]]
     parts += ["", f"### {L['breakeven_horizon']}", _table([L["pair"], L["value"]], rows)]
+    if r.get("sweep"):
+        sw = r["sweep"]
+        label = f"{sw['option']}: {sw['field']}" if sw["option"] else sw["field"]
+        parts += ["", f"### {L['sweep']} ({label})"]
+        if sw["crossings"]:
+            parts += [_table([L["value"], L["switch"]],
+                             [[_fmt(c["value"]), f"{c['from']} → {c['to']}"] for c in sw["crossings"]])]
+        else:
+            parts += [L["no_switch"].format(a=sw["rows"][0]["cheapest"])]
     return "\n".join(parts)
 
 

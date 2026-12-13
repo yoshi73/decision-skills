@@ -135,6 +135,45 @@ class CostTest(unittest.TestCase):
         self.assertEqual(r["breakeven_horizon"][0].get("skipped"), "fixed residual")
 
 
+    def test_loan_payment_and_balance(self):
+        pay, bal, k = decide._loan({"loan": {"amount": 1200, "rate": 0, "years": 1}}, 6)
+        self.assertAlmostEqual(pay, 100)
+        self.assertAlmostEqual(bal, 600)
+        pay, bal, _ = decide._loan({"loan": {"amount": 54_000_000, "rate": 0.015, "years": 35}}, 420)
+        self.assertAlmostEqual(pay, 165_340, delta=5)
+        self.assertAlmostEqual(bal, 0)
+
+    def test_sale_with_loan_nets_out_balance(self):
+        # Buy for 1000 cash-free with a 0% loan, sell at the same price after 6 of 12 months:
+        # paid 6 x 100, still owe 600, sale returns 1000 -> net cost 600 + 600 - 1000 = 200
+        opt = {"name": "x", "loan": {"amount": 1200, "rate": 0, "years": 1}, "residual": 1000}
+        self.assertAlmostEqual(decide.option_cost(opt, 6, 0, 0), 200)
+
+    def test_value_per_month_is_reported_separately(self):
+        spec = self.spec()
+        spec["options"][0]["value_per_month"] = 10
+        r = decide.run_cost(spec)
+        own = next(x for x in r["totals"] if x["option"] == "own")
+        self.assertEqual(own["money_only"] - own["total"], 120)
+
+    def test_sweep_matches_linear_breakeven(self):
+        spec = self.spec()
+        spec["sweep"] = {"field": "uses_per_month", "from": 0, "to": 10, "steps": 10}
+        r = decide.run_cost(spec)
+        self.assertAlmostEqual(r["sweep"]["crossings"][0]["value"], 4.0, places=3)
+
+    def test_sweep_over_option_field(self):
+        spec = {"horizon_months": 12, "options": [
+            {"name": "buy", "loan": {"amount": 1200, "rate": 0.0, "years": 1}},
+            {"name": "rent", "monthly": 105}]}
+        spec["sweep"] = {"option": "buy", "field": "loan.rate", "from": 0, "to": 0.3, "steps": 30}
+        r = decide.run_cost(spec)
+        c = r["sweep"]["crossings"][0]
+        self.assertEqual((c["from"], c["to"]), ("buy", "rent"))
+        pay, _, _ = decide._loan({"loan": {"amount": 1200, "rate": c["value"], "years": 1}}, 12)
+        self.assertAlmostEqual(pay, 105, places=2)
+
+
 class RiskTest(unittest.TestCase):
     def spec(self):
         return {"scenarios": [{"name": "good", "p": 0.5}, {"name": "bad", "p": 0.5}],

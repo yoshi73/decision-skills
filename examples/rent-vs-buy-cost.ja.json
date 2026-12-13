@@ -1,0 +1,33 @@
+{
+  "lang": "ja",
+  "title": "住まい：賃貸か購入か",
+  "question": "同じ条件（築15年以内・駅徒歩15分・2LDK）で、賃貸を続けるか購入するか（10年後に売却、数値は架空）",
+  "horizon_months": 120,
+  "options": [
+    {
+      "name": "購入（6,000万円）",
+      "initial": 10200000,
+      "monthly": 54000,
+      "loan": {
+        "amount": 54000000,
+        "rate": 0.015,
+        "years": 35
+      },
+      "asset_value": 60000000,
+      "annual_depreciation": 0.0,
+      "sell_cost_rate": 0.04,
+      "credits": 2000000
+    },
+    {
+      "name": "賃貸（月19万円）",
+      "monthly": 190000
+    }
+  ],
+  "sweep": {
+    "option": "購入（6,000万円）",
+    "field": "loan.rate",
+    "from": 0.005,
+    "to": 0.035,
+    "steps": 30
+  }
+}

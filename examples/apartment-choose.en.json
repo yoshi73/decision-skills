@@ -1,13 +1,87 @@
 {
   "lang": "en",
+  "title": "Apartment",
   "question": "Which apartment should I rent?",
-  "options": ["Downtown studio", "Suburb 1-bedroom", "Station-front 1-bedroom"],
-  "criteria": [
-    {"name": "Rent", "values": {"Downtown studio": 1450, "Suburb 1-bedroom": 1100, "Station-front 1-bedroom": 1600}, "better": "lower"},
-    {"name": "Commute (min)", "values": {"Downtown studio": 15, "Suburb 1-bedroom": 50, "Station-front 1-bedroom": 25}, "better": "lower"},
-    {"name": "Space", "values": {"Downtown studio": 28, "Suburb 1-bedroom": 45, "Station-front 1-bedroom": 40}, "better": "higher"},
-    {"name": "Neighborhood", "ratings": {"Downtown studio": 8, "Suburb 1-bedroom": 6, "Station-front 1-bedroom": 7}}
+  "options": [
+    "Downtown studio",
+    "Suburb 1-bedroom",
+    "Station-front 1-bedroom"
   ],
-  "criteria_weights": {"Rent": 4, "Commute (min)": 3, "Space": 2, "Neighborhood": 1},
-  "must": [{"criterion": "Rent", "max": 1700}]
+  "criteria": [
+    {
+      "name": "Rent",
+      "values": {
+        "Downtown studio": 1450,
+        "Suburb 1-bedroom": 1100,
+        "Station-front 1-bedroom": 1600
+      },
+      "better": "lower"
+    },
+    {
+      "name": "Commute (min)",
+      "values": {
+        "Downtown studio": 15,
+        "Suburb 1-bedroom": 50,
+        "Station-front 1-bedroom": 25
+      },
+      "better": "lower"
+    },
+    {
+      "name": "Space",
+      "values": {
+        "Downtown studio": 28,
+        "Suburb 1-bedroom": 45,
+        "Station-front 1-bedroom": 40
+      },
+      "better": "higher"
+    },
+    {
+      "name": "Neighborhood",
+      "ratings": {
+        "Downtown studio": 8,
+        "Suburb 1-bedroom": 6,
+        "Station-front 1-bedroom": 7
+      }
+    }
+  ],
+  "criteria_weights": {
+    "pairs": [
+      [
+        "Rent",
+        "Commute (min)",
+        2
+      ],
+      [
+        "Rent",
+        "Space",
+        2
+      ],
+      [
+        "Rent",
+        "Neighborhood",
+        4
+      ],
+      [
+        "Commute (min)",
+        "Space",
+        1
+      ],
+      [
+        "Commute (min)",
+        "Neighborhood",
+        3
+      ],
+      [
+        "Space",
+        "Neighborhood",
+        2
+      ]
+    ]
+  },
+  "must": [
+    {
+      "criterion": "Rent",
+      "max": 1700
+    }
+  ]
 }

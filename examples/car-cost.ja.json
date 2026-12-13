@@ -1,11 +1,29 @@
 {
   "lang": "ja",
-  "question": "車を買うか、カーシェアを続けるか（5年間）",
-  "horizon_months": 60,
-  "uses_per_month": 6,
+  "title": "車：購入かカーシェアか",
+  "question": "中古車を買うか、カーシェアを続けるか（3年間、数値は架空）",
+  "horizon_months": 36,
+  "uses_per_month": 4,
   "options": [
-    {"name": "中古車を購入", "initial": 1300000, "monthly": 25000, "yearly": 80000, "per_use": 1500, "annual_depreciation": 0.15},
-    {"name": "カーシェア", "monthly": 880, "per_use": 5500},
-    {"name": "カーリース", "monthly": 39000, "per_use": 1500}
-  ]
+    {
+      "name": "中古ワゴンを購入",
+      "initial": 1050000,
+      "asset_value": 980000,
+      "annual_depreciation": 0.12,
+      "monthly": 26000,
+      "per_use": 900,
+      "value_per_month": 10000
+    },
+    {
+      "name": "カーシェア",
+      "monthly": 880,
+      "per_use": 4500
+    }
+  ],
+  "sweep": {
+    "field": "uses_per_month",
+    "from": 0,
+    "to": 12,
+    "steps": 24
+  }
 }

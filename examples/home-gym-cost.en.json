@@ -1,11 +1,25 @@
 {
   "lang": "en",
+  "title": "Home gym vs membership",
   "question": "Build a home gym, or keep paying for a gym membership? (3 years)",
   "horizon_months": 36,
   "uses_per_month": 12,
   "options": [
-    {"name": "Home gym", "initial": 2500, "monthly": 5, "asset_value": 1200, "annual_depreciation": 0.2},
-    {"name": "Gym membership", "initial": 50, "monthly": 60},
-    {"name": "Pay per visit", "per_use": 12}
+    {
+      "name": "Home gym",
+      "initial": 2500,
+      "monthly": 5,
+      "asset_value": 1200,
+      "annual_depreciation": 0.2
+    },
+    {
+      "name": "Gym membership",
+      "initial": 50,
+      "monthly": 60
+    },
+    {
+      "name": "Pay per visit",
+      "per_use": 12
+    }
   ]
 }

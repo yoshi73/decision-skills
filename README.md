@@ -5,13 +5,17 @@
 An [Agent Skill](https://agentskills.io) that helps people make everyday decisions
 with the methods of decision engineering — and shows the math instead of guessing.
 
-"Which car should I buy?" "Should I keep renting?" "Should I quit my job to start
-a company?" Ask your agent, and this skill will:
+**[▶ Try the live demo](https://yoshi73.github.io/decision-skills/)** — no install, runs in your browser.
+
+![Demo: pairwise sliders flip the winner, a contradiction is flagged, break-even charts and decision rules](docs/demo-en.gif)
+
+"Which apartment should I rent?" "Buy a car or keep car-sharing?" "Should I quit
+my job to start a company?" Ask your agent, and this skill will:
 
 1. **Classify the decision** — choose one of several, buy vs rent, or a risky step.
 2. **Draft the inputs for you** — weights, pairwise comparisons, probabilities — so you only correct what feels wrong.
-3. **Compute with a script, not by eye** — AHP with a consistency check, total cost of ownership, expected value and regret.
-4. **Test how robust the answer is** — how far a weight or probability must move before the winner changes.
+3. **Compute with a script, not by eye** — AHP with a consistency check, total cost of ownership with loans and resale, expected value and regret.
+4. **Test how robust the answer is** — how far a weight, probability, usage level or loan rate must move before the winner changes.
 5. **Hand back a one-screen decision memo** — recommendation, why, what would change it, next action.
 
 ## Why another decision skill?
@@ -22,38 +26,33 @@ Real decisions come in different shapes, and each shape has a method that fits:
 | Decision type | Examples | Method | Command |
 |---|---|---|---|
 | **Choose** one of several | car, apartment, job offer, school | AHP (Saaty) + weighted scoring, consistency ratio, weight sensitivity | `choose` |
-| **Cost**: buy vs rent, now vs later | own vs car-share, home gym vs membership | Total cost of ownership, break-even usage, break-even horizon, discounting | `cost` |
-| **Risk**: do it or not | change jobs, start a business, move abroad | Payoff table, expected value, maximin, minimax regret, probability sensitivity | `risk` |
+| **Cost**: buy vs rent, now vs later | own vs car-share, rent vs buy a home | Total cost of ownership with loans, resale and selling costs; break-even usage, horizon and any input (e.g. loan rate) | `cost` |
+| **Risk**: do it or not | change jobs, start a business | Payoff table, expected value, maximin, minimax regret, probability sensitivity | `risk` |
 
-Other things it does that a plain prompt usually does not:
+What it does that a plain prompt usually does not:
 
 - **Catches contradictions.** If you say A > B, B > C and C > A, it computes the consistency ratio and names the judgment to revisit.
-- **Tells you when it's too close to call.** "The winner flips if *space* goes from 0.20 to 0.40" is more useful than a single score.
-- **Separates facts from judgments.** Prices come from you or a source; estimates are labelled.
-- **Shows when the rules disagree.** If expected value says "quit" but regret says "side project first", it explains that this is about risk appetite, not arithmetic.
+- **Tells you when it's too close to call.** "The suburb takes the lead if *space* goes from 0.22 to 0.32" is more useful than one score.
+- **Finds the tipping point.** "Buying beats car-sharing above 7 trips a month." "Renting wins above a 2.4% mortgage rate."
+- **Keeps money and feelings apart.** Non-monetary value ("I like having my own car") is entered separately, so you can see how much of the answer is money and how much is preference.
+- **Separates facts from judgments, and compares like for like.** Prices come from you or a source; estimates are labelled; rent is compared with a home of the same size, age and location.
 
-## Example
+## Where it came from
 
-`examples/startup-risk.en.json` — quit now, keep the job, or build on the side first?
+The methods are textbook operations research, from my management-engineering
+(経営工学) studies. The skill grew out of using them on my own decisions with an AI
+assistant, and each one taught a rule that is now in the skill:
 
-```
-| Option             | Expected value | Worst case | Best case | Max regret |
-|--------------------|----------------|------------|-----------|------------|
-| Quit now           | 66             | -90        | 600       | 210        |
-| Keep job           | 120            | 120        | 120       | 480        |
-| Side project first | 150.5          | 90         | 400       | 200        |
-
-| Rule                              | Pick               |
-|-----------------------------------|--------------------|
-| Highest expected value            | Side project first |
-| Best worst case (maximin)         | Keep job           |
-| Least max regret (minimax regret) | Side project first |
-
-Probability sensitivity: if "Product takes off" falls from 0.15 to 0.05,
-"Keep job" takes the lead on expected value.
-```
-
-All numbers in `examples/` are fictional.
+- **Choosing a job offer with AHP.** 8 companies × 5 criteria meant 150 pairwise
+  comparisons. Nobody finishes that, so the skill drafts the comparisons from the
+  conversation and you correct only what feels wrong.
+- **Buying a car vs car-sharing.** The answer flipped when the usage assumption
+  changed from "a full day twice a week" to "golf once a month", and the cost of
+  sharing had to be corrected twice before real bills settled it. Hence break-even
+  usage, "use your actual bills", and a separate field for what owning is worth to you.
+- **Renting vs buying a home.** The first comparison used a rent that didn't match
+  the home being bought. Hence "compare like for like", loans with balances owed at
+  sale, and a sweep that finds the break-even mortgage rate.
 
 ## Install
 
@@ -85,7 +84,7 @@ The script is standalone (Python 3.9+, standard library only):
 
 ```bash
 python3 skills/decision-engineering/scripts/decide.py choose examples/apartment-choose.en.json
-python3 skills/decision-engineering/scripts/decide.py cost   examples/home-gym-cost.en.json
+python3 skills/decision-engineering/scripts/decide.py cost   examples/rent-vs-buy-cost.en.json
 python3 skills/decision-engineering/scripts/decide.py risk   examples/startup-risk.en.json --format json
 ```
 
@@ -99,24 +98,27 @@ Input schemas: [choose](skills/decision-engineering/references/choose.md) ·
 skills/decision-engineering/
 ├── SKILL.md            # workflow the agent follows
 ├── scripts/decide.py   # the calculator (AHP, TCO, payoff analysis)
-├── references/         # method notes and input schemas, loaded on demand
+├── references/         # method notes, input schemas, lessons; loaded on demand
 └── assets/             # decision memo template (EN / JA)
-examples/               # fictional inputs, EN and JA
-tests/                  # unit tests, run in CI
+docs/                   # browser demo (GitHub Pages): decide.js is a port of decide.py
+examples/               # fictional inputs, EN and JA (also the demo's presets)
+tests/                  # unit tests + Python/JS parity, run in CI
+tools/                  # builds docs/presets.js from examples/
 ```
 
 ## Roadmap
 
+From the same toolbox of decision methods:
+
 - `allocate` — split limited time or money across options (linear programming)
 - `vote` — group decisions such as where friends go on a trip (Borda count, Condorcet)
+- `efficiency` — compare options that turn several inputs into several outputs (DEA), e.g. side projects or videos
+- Multi-level AHP — criteria grouped under goals (e.g. "career" and "life")
 
 ## About
 
 Built by yoshi73, a presales solutions engineer with a background in
-management engineering (経営工学) and decision engineering. The methods are
-textbook operations research; the aim is to make them usable for the decisions
-people actually face.
-
+management engineering and decision engineering.
 This is a thinking aid, not financial, legal or medical advice.
 
 ## License
